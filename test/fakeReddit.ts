@@ -30,6 +30,8 @@ export interface FakeRedditOptions {
      * time has passed on the fake clock get a 429.
      */
     budgetResetMsAfterEdit?: number;
+    /** Listings stop after this many items, like Reddit's ~1000 limit. */
+    listingCap?: number;
 }
 
 /** The fake clock's starting time. Item i was created i days before this. */
@@ -50,6 +52,7 @@ export function createFakeReddit(options: FakeRedditOptions = {}) {
         outage = false,
         loggedIn = true,
         budgetResetMsAfterEdit,
+        listingCap = 1000,
     } = options;
 
     const items: FakeItem[] = Array.from({ length: count }, (_, i) => ({
@@ -99,7 +102,15 @@ export function createFakeReddit(options: FakeRedditOptions = {}) {
 
     const tooMany = () => result(false, 429, undefined, { retryAfterMs: 1000 });
 
-    const visible = () => items.filter((it) => it.deletedAt === null || counters.fetches - it.deletedAt < cacheLag);
+    /**
+     * What a listing shows: newest first for sort=new, oldest first for every
+     * other sort (so other sorts reach items beyond the cap), cut at the cap.
+     */
+    const visible = (sort: string | null) => {
+        const shown = items.filter((it) => it.deletedAt === null || counters.fetches - it.deletedAt < cacheLag);
+        if (sort !== 'new') shown.reverse();
+        return shown.slice(0, listingCap);
+    };
 
     const listing = (query: string): Promise<ApiResult> => {
         if (rateLimitedNow('listing')) return tooMany();
@@ -107,7 +118,7 @@ export function createFakeReddit(options: FakeRedditOptions = {}) {
         const params = new URLSearchParams(query.slice(1));
         const limit = Number(params.get('limit'));
         const after = params.get('after');
-        const list = visible();
+        const list = visible(params.get('sort'));
         let start = 0;
         if (after) {
             const index = list.findIndex((it) => it.name === after);

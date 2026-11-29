@@ -72,6 +72,22 @@ export async function loadBackupItems(meta: BackupRunMeta): Promise<BackupEntry[
     return keys.map((key) => items[key]).filter((item) => item !== undefined);
 }
 
+/**
+ * Text this browser wrote over each comment in earlier runs, by fullname, so
+ * a later run can recognise its own overwrites even without a marker line.
+ */
+export async function loadKnownOverwrites(): Promise<Map<string, string>> {
+    const all = await storageCall<{ [key: string]: any }>((done) => chrome.storage.local.get(null, done));
+    const known = new Map<string, string>();
+    Object.keys(all).forEach((key) => {
+        const entry = all[key] as BackupEntry;
+        if (key.indexOf(PREFIX) === 0 && key.indexOf(':item:') !== -1 && entry?.kind === 'comment' && typeof entry.overwrittenWith === 'string') {
+            known.set(entry.id, entry.overwrittenWith);
+        }
+    });
+    return known;
+}
+
 export async function deleteBackupRun(runId: string): Promise<void> {
     const all = await storageCall<{ [key: string]: any }>((done) => chrome.storage.local.get(null, done));
     const keys = Object.keys(all).filter((key) => key.indexOf(`${PREFIX}${runId}:`) === 0);

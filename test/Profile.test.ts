@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Profile, { BackupEntry, ProfileDeps } from '../src/Profile';
 import type { BackupRunMeta } from '../src/backupStore';
 import { createFakeReddit, instantSleep, FakeRedditOptions } from './fakeReddit';
+import { isAlreadyAnonymized, REDUST_MARKER } from '../src/marker';
+import { generateRandomPhrase } from '../src/utils.js';
 
 function setup(options?: FakeRedditOptions, deps: ProfileDeps = {}) {
     const reddit = createFakeReddit(options);
@@ -390,8 +392,9 @@ describe('preview (dry run)', () => {
     it('pages forward instead of re-reading pages', async () => {
         const { reddit, profile } = setup({ rateLimitEvery: 0 });
         await profile.run('comments', {}, { dryRun: true });
-        // 250 items = 3 pages of 100, for each of the 16 sorts.
-        expect(reddit.counters.fetches).toBe(16 * 3);
+        // 250 items = 3 pages of 100, and the newest-first listing was complete.
+        expect(reddit.counters.fetches).toBe(3);
+        expect(profile.sortIndex).toBe(profile.sort.length);
     });
 
     it('can be stopped and reports what it saw so far', async () => {
@@ -407,5 +410,114 @@ describe('preview (dry run)', () => {
         expect(profile.state).toBe('stopped');
         expect(profile.previewItems).toHaveLength(200);
         expect(profile.currentComment.action).toMatch(/^Preview stopped early\. 200 item\(s\)/);
+    });
+});
+
+describe('skipping the other sorts', () => {
+    it('stops after the newest listing when it shows everything', async () => {
+        const { reddit, profile } = setup({ archivedEvery: 0, rateLimitEvery: 0 });
+        await profile.run('comments_edit');
+
+        expect(reddit.items.every((it) => it.edits === 1)).toBe(true);
+        expect(reddit.counters.fetches).toBe(3);
+        expect(profile.sortIndex).toBe(profile.sort.length);
+        expect(profile.state).toBe('finished');
+    });
+
+    it('keeps going through the other sorts when the listing is cut off at 1000', async () => {
+        const { reddit, profile } = setup({ count: 1200, archivedEvery: 0, rateLimitEvery: 0 });
+        await profile.run('comments_edit');
+
+        // The newest-first listing only shows items 0..999; another sort reaches the rest.
+        expect(reddit.items.every((it) => it.edits === 1)).toBe(true);
+        expect(reddit.counters.fetches).toBeGreaterThan(10);
+    });
+
+    it('deletes past the 1000 limit, since deleting brings older items into view', async () => {
+        const { reddit, profile } = setup({ count: 1200, archivedEvery: 0, rateLimitEvery: 0 });
+        await profile.run('comments');
+
+        expect(reddit.items.every((it) => it.deletedAt !== null)).toBe(true);
+        expect(profile.stats.completed).toBe(1200);
+    });
+
+    it('does not treat an empty page after a cursor as a complete listing', async () => {
+        const { reddit, profile } = setup({ count: 150, archivedEvery: 0, rateLimitEvery: 0 });
+        // Pretend the cursor item vanished: the second page comes back empty once.
+        const getComments = reddit.api.getComments;
+        let emptied = false;
+        reddit.api.getComments = (user, query = '') => {
+            if (!emptied && query.indexOf('after=') !== -1) {
+                emptied = true;
+                return Promise.resolve({ ok: true, status: 200, rateLimited: false, data: { data: { children: [], after: null } } });
+            }
+            return getComments(user, query);
+        };
+        await profile.run('comments_edit');
+
+        expect(reddit.items.every((it) => it.edits === 1)).toBe(true);
+        expect(profile.state).toBe('finished');
+    });
+});
+
+describe('already anonymized comments', () => {
+    const MARKED = `I went to the park\n * ${REDUST_MARKER}`;
+
+    it('every generated overwrite carries the marker', () => {
+        for (let i = 0; i < 50; i++) {
+            expect(isAlreadyAnonymized({ body: generateRandomPhrase() })).toBe(true);
+        }
+    });
+
+    it('edit mode leaves comments with the marker alone', async () => {
+        const { reddit, profile, saved } = setup({ count: 20, archivedEvery: 0, rateLimitEvery: 0 });
+        [2, 5, 11].forEach((i) => { reddit.items[i].body = MARKED; });
+        await profile.run('comments_edit');
+
+        expect([2, 5, 11].every((i) => reddit.items[i].edits === 0)).toBe(true);
+        expect(reddit.counters.edits).toBe(17);
+        expect(profile.stats.keptByReason.already_anonymized).toBe(3);
+        expect(saved.has('t1_2')).toBe(false);
+        expect(profile.currentComment.action).toMatch(/3 comment\(s\) were already anonymized/);
+    });
+
+    it('delete mode deletes them without overwriting again, and flags the backup', async () => {
+        const { reddit, profile, saved } = setup({ count: 20, archivedEvery: 0, rateLimitEvery: 0 });
+        reddit.items[4].body = MARKED;
+        await profile.run('comments');
+
+        expect(reddit.items[4]).toMatchObject({ edits: 0 });
+        expect(reddit.items[4].deletedAt).not.toBeNull();
+        expect(reddit.items.every((it) => it.deletedAt !== null)).toBe(true);
+        expect(saved.get('t1_4')).toMatchObject({ alreadyAnonymized: true, outcome: 'deleted' });
+        expect(profile.stats.deletedWithoutOverwrite).toBe(0);
+    });
+
+    it('recognises its own earlier overwrites without the marker', async () => {
+        const { reddit, profile } = setup({ count: 3, archivedEvery: 0, rateLimitEvery: 0 }, {
+            knownOverwrites: new Map([['t1_0', 'plain text Redust wrote'], ['t1_1', 'something else']]),
+        });
+        reddit.items[0].body = 'plain text Redust wrote';
+        reddit.items[1].body = 'the user changed this afterwards';
+        await profile.run('comments_edit');
+
+        expect(reddit.items.map((it) => it.edits)).toEqual([0, 1, 1]);
+    });
+
+    it('a second run edits nothing, using what the first run recorded', async () => {
+        const first = setup({ count: 30, archivedEvery: 0, rateLimitEvery: 0 });
+        await first.profile.run('comments_edit');
+        const written = new Map<string, string>();
+        first.profile.backup.forEach((entry) => {
+            if (entry.overwrittenWith) written.set(entry.id, entry.overwrittenWith);
+        });
+        expect(written.size).toBe(30);
+        expect(written.get('t1_7')).toBe(first.reddit.items[7].body);
+
+        const second = new Profile({ api: first.reddit.api, sleep: first.reddit.sleep, now: first.reddit.now, knownOverwrites: written });
+        const editsBefore = first.reddit.counters.edits;
+        await second.run('comments_edit');
+        expect(first.reddit.counters.edits).toBe(editsBefore);
+        expect(second.stats.keptByReason.already_anonymized).toBe(30);
     });
 });

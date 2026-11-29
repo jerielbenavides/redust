@@ -16,13 +16,14 @@ export interface RunFilters {
     keepIds?: string[];
 }
 
-export type KeepReason = 'keep_list' | 'subreddit' | 'too_recent' | 'score';
+export type KeepReason = 'keep_list' | 'subreddit' | 'too_recent' | 'score' | 'already_anonymized';
 
 export const KEEP_REASON_LABELS: { [reason in KeepReason]: string } = {
     keep_list: 'on your keep list',
     subreddit: 'subreddit filter',
     too_recent: 'too recent',
     score: 'score',
+    already_anonymized: 'already anonymized',
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -1,6 +1,7 @@
 import { networkRequests, ApiResult } from './NetworkRequests';
 import { buildBackupFile, BackupRunMeta } from './backupStore';
 import { keepReason, KeepReason, RunFilters } from './filters';
+import { isAlreadyAnonymized } from './marker';
 import * as utils from './utils.js';
 
 export enum Mode {
@@ -23,6 +24,10 @@ export interface BackupEntry {
     title?: string;
     selftext?: string;
     url?: string;
+    /** The text Redust wrote over this comment, once the edit succeeded. */
+    overwrittenWith?: string;
+    /** The comment already held Redust's text, so `body` is not the original. */
+    alreadyAnonymized?: boolean;
     outcome: 'pending' | 'edited' | 'deleted' | 'deleted_without_overwrite' | 'failed';
 }
 
@@ -62,6 +67,8 @@ export interface ProfileDeps {
      * (the run stops if it fails) and again whenever its outcome changes.
      */
     saveBackup?: (meta: BackupRunMeta, index: number, entry: BackupEntry) => Promise<void>;
+    /** Text written over comments in earlier runs, by fullname (from saved backups). */
+    knownOverwrites?: Map<string, string>;
 }
 
 const PAGE_SIZE = 100;
@@ -74,6 +81,10 @@ const ACTION_DELAY_MS = 7 * 1000;
 const MAX_ATTEMPTS = 5;
 const BASE_BACKOFF_MS = 15 * 1000;
 const MAX_WAIT_MS = 10 * 60 * 1000;
+// Reddit listings stop at about 1000 items. A sort that lists fewer than this
+// wasn't cut off, so it contains every item and the other sorts can be skipped.
+// Kept a little under 1000 to stay safe.
+const COMPLETE_LISTING_BELOW = 950;
 
 interface Listing {
     children: any[];
@@ -119,7 +130,7 @@ export default class Profile {
         deletedWithoutOverwrite: 0,
         pausedMs: 0,
         kept: 0,
-        keptByReason: { keep_list: 0, subreddit: 0, too_recent: 0, score: 0 },
+        keptByReason: { keep_list: 0, subreddit: 0, too_recent: 0, score: 0, already_anonymized: 0 },
     };
     readonly backup: BackupEntry[] = [];
     /** Every item a preview saw, in the order seen. Empty for real runs. */
@@ -153,6 +164,7 @@ export default class Profile {
     private readonly sleepFn: (ms: number) => Promise<void>;
     private readonly now: () => number;
     private readonly saveBackupFn: (meta: BackupRunMeta, index: number, entry: BackupEntry) => Promise<void>;
+    private readonly knownOverwrites: Map<string, string>;
     private runId = '';
 
     // Fullnames of every item that has been finished (succeeded or failed
@@ -176,6 +188,7 @@ export default class Profile {
         this.sleepFn = deps.sleep ?? defaultSleep;
         this.now = deps.now ?? Date.now;
         this.saveBackupFn = deps.saveBackup ?? (() => Promise.resolve());
+        this.knownOverwrites = deps.knownOverwrites ?? new Map();
     }
 
     /** True once a pause has taken effect (the current item has finished). */
@@ -263,7 +276,11 @@ export default class Profile {
             this.modhash = me.data.data.modhash;
 
             for (this.sortIndex = 0; this.sortIndex < this.sort.length; this.sortIndex++) {
-                await this.processSort(this.sort[this.sortIndex]);
+                if (await this.processSort(this.sort[this.sortIndex])) {
+                    // This sort listed everything, so the others have nothing new.
+                    this.sortIndex = this.sort.length;
+                    break;
+                }
             }
         } catch (error) {
             if (error instanceof UserStopped) {
@@ -321,13 +338,21 @@ export default class Profile {
     private previewSummary(): string {
         const verb = this.mode === Mode.comments_edit ? 'edited'
             : this.mode === Mode.comments ? 'overwritten and deleted' : 'deleted';
-        return `${this.stats.completed} item(s) would be ${verb}, ${this.stats.kept} kept by your filters. Nothing was changed.`;
+        const skipped = this.stats.keptByReason.already_anonymized;
+        const kept = this.stats.kept - skipped;
+        return `${this.stats.completed} item(s) would be ${verb}, ${kept} kept by your filters`
+            + (skipped > 0 ? `, ${skipped} already anonymized` : '')
+            + '. Nothing was changed.';
     }
 
     private summary(headline: string): string {
         const parts = [headline];
-        if (this.stats.kept > 0) {
-            parts.push(`${this.stats.kept} item(s) kept by your filters.`);
+        const skipped = this.stats.keptByReason.already_anonymized;
+        if (this.stats.kept - skipped > 0) {
+            parts.push(`${this.stats.kept - skipped} item(s) kept by your filters.`);
+        }
+        if (skipped > 0) {
+            parts.push(`${skipped} comment(s) were already anonymized and left as they are.`);
         }
         if (this.stats.deletedWithoutOverwrite > 0) {
             parts.push(`${this.stats.deletedWithoutOverwrite} comment(s) could not be overwritten first (archived or locked) and were deleted directly.`);
@@ -347,13 +372,16 @@ export default class Profile {
      * to the next page. Items kept by the filters are marked handled without
      * any request or delay.
      */
-    private async processSort(sort: string) {
+    private async processSort(sort: string): Promise<boolean> {
         const removesItems = !this.dryRun && this.mode !== Mode.comments_edit;
         let after: string | null = null;
         let deletedSinceTop = false;
+        // Items listed before the current cursor in this pass from the top.
+        let listedBefore = 0;
         while (true) {
             if (after === null) {
                 deletedSinceTop = false;
+                listedBefore = 0;
             }
             const listing = await this.fetchListing(sort, after);
 
@@ -361,7 +389,9 @@ export default class Profile {
                 thing?.data?.name && !this.handled.has(thing.data.name));
             let processedAny = false;
             for (const thing of pending) {
-                const reason = keepReason(thing.data, this.filters, this.now());
+                const anonymized = this.mode !== Mode.posts && isAlreadyAnonymized(thing.data, this.knownOverwrites);
+                const reason = keepReason(thing.data, this.filters, this.now())
+                    ?? (anonymized && this.mode === Mode.comments_edit ? 'already_anonymized' : null);
                 if (this.dryRun) {
                     this.recordPreview(thing.data, reason);
                     this.handled.add(thing.data.name);
@@ -374,7 +404,7 @@ export default class Profile {
                 }
                 await this.checkpoint();
                 processedAny = true;
-                if (await this.processThing(thing)) {
+                if (await this.processThing(thing, anonymized)) {
                     deletedSinceTop = true;
                 }
                 this.handled.add(thing.data.name);
@@ -386,6 +416,7 @@ export default class Profile {
                 continue;
             }
             if (listing.after && listing.after !== after) {
+                listedBefore += listing.children.length;
                 after = listing.after;
                 continue;
             }
@@ -397,7 +428,10 @@ export default class Profile {
                 after = null;
                 continue;
             }
-            return;
+            // Was this listing complete? An empty page after a cursor may mean
+            // the cursor's item vanished, so don't trust it.
+            const endedCleanly = after === null || listing.children.length > 0;
+            return endedCleanly && listedBefore + listing.children.length < COMPLETE_LISTING_BELOW;
         }
     }
 
@@ -442,8 +476,12 @@ export default class Profile {
         return listing;
     }
 
-    /** Processes one comment or post. Returns true if it was deleted. */
-    private async processThing(thing: any): Promise<boolean> {
+    /**
+     * Processes one comment or post. Returns true if it was deleted.
+     * `alreadyAnonymized` comments only get here in delete mode (edit mode
+     * keeps them): they're deleted without being overwritten again.
+     */
+    private async processThing(thing: any, alreadyAnonymized: boolean): Promise<boolean> {
         if (this.mode === Mode.posts) {
             const post = new Post(thing, this.api);
             const entry = await this.addToBackup('post', thing.data);
@@ -460,13 +498,22 @@ export default class Profile {
         }
 
         const comment = new Comment(thing, this.api);
-        const entry = await this.addToBackup('comment', thing.data);
+        const entry = await this.addToBackup('comment', thing.data, alreadyAnonymized);
+        if (alreadyAnonymized) {
+            this.currentComment = { action: 'Already anonymized. Deleting Comment...', comment };
+            return this.deleteComment(comment, entry, true);
+        }
+
         this.currentComment = { action: 'Editing Comment...', comment };
         const edit = await this.call('edit a comment', () => comment.editComment(this.modhash));
         // Temporary failures were already retried (or stopped the run), so a
         // failure here is one Reddit gave a definite answer for, such as an
         // archived or locked comment.
         const edited = edit.ok && edit.data?.success === true;
+        if (edited) {
+            // Remembered so later runs can recognise this text as Redust's own.
+            entry.overwrittenWith = comment.editedText;
+        }
 
         if (this.mode === Mode.comments_edit) {
             if (edited) {
@@ -483,14 +530,24 @@ export default class Profile {
             // From here until the delete completes, Stop must not interrupt.
             this.mustFinishItem = true;
             await this.setOutcome(entry, 'edited');
+            this.currentComment.action = 'Deleting Comment...';
+        } else {
+            this.currentComment.action = 'Could not overwrite this comment (it may be archived or locked). Deleting it anyway...';
         }
+        return this.deleteComment(comment, entry, edited, edit);
+    }
+
+    /**
+     * Deletes a comment and records the outcome. `overwritten` means its text
+     * on Reddit is no longer the original (we just overwrote it, or it already
+     * held Redust's text).
+     */
+    private async deleteComment(comment: Comment, entry: BackupEntry, overwritten: boolean, edit?: ApiResult): Promise<boolean> {
         try {
-            this.currentComment.action = edited
-                ? 'Deleting Comment...'
-                : 'Could not overwrite this comment (it may be archived or locked). Deleting it anyway...';
             const deleted = await this.call('delete a comment', () => comment.deleteComment(this.modhash));
             if (!deleted.ok) {
-                if (!edited) {
+                // An overwritten comment keeps its "edited" outcome.
+                if (entry.outcome !== 'edited') {
                     await this.setOutcome(entry, 'failed');
                 }
                 this.recordFailure('delete comment', comment.thing_id, deleted);
@@ -499,7 +556,7 @@ export default class Profile {
         } finally {
             this.mustFinishItem = false;
         }
-        if (edited) {
+        if (overwritten) {
             await this.setOutcome(entry, 'deleted');
         } else {
             await this.setOutcome(entry, 'deleted_without_overwrite');
@@ -511,7 +568,7 @@ export default class Profile {
     }
 
     /** Records an item's original content, durably, before anything changes it. */
-    private async addToBackup(kind: 'comment' | 'post', data: any): Promise<BackupEntry> {
+    private async addToBackup(kind: 'comment' | 'post', data: any, alreadyAnonymized = false): Promise<BackupEntry> {
         const entry: BackupEntry = {
             kind,
             id: data.name,
@@ -523,6 +580,9 @@ export default class Profile {
         };
         if (kind === 'comment') {
             entry.body = data.body;
+            if (alreadyAnonymized) {
+                entry.alreadyAnonymized = true;
+            }
         } else {
             entry.title = data.title;
             entry.selftext = data.selftext;

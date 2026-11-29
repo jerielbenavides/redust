@@ -1,13 +1,23 @@
 import Profile, { Mode } from "./Profile";
-import { saveBackupEntry } from "./backupStore";
+import { loadKnownOverwrites, saveBackupEntry } from "./backupStore";
 import { describeFilters, FilterForm, filtersFromForm, KEEP_REASON_LABELS, KeepReason, RunFilters } from "./filters";
 
 const FILTER_FORM_KEY = 'redustFilterForm';
 const PREVIEW_SAMPLE_SIZE = 10;
 const FORM_FIELDS: (keyof FilterForm)[] = ['olderThanDays', 'keepScoreAtLeast', 'onlySubreddits', 'skipSubreddits', 'keepIds'];
 
-function newProfile(): Profile {
-    return new Profile({ saveBackup: saveBackupEntry });
+function newProfile(knownOverwrites?: Map<string, string>): Profile {
+    return new Profile({ saveBackup: saveBackupEntry, knownOverwrites });
+}
+
+/** Text written over comments in earlier runs, so they aren't overwritten again. */
+async function knownOverwrites(): Promise<Map<string, string>> {
+    try {
+        return await loadKnownOverwrites();
+    } catch (error) {
+        console.warn('Redust: could not read earlier backups; relying on the marker line only', error);
+        return new Map();
+    }
 }
 
 function downloadJson(filename: string, data: unknown) {
@@ -42,6 +52,8 @@ export default class UI {
     /** The mode chosen in the popup, once this page is authorized. */
     private mode: string | null = null;
     private beforeUnloadAdded = false;
+    /** True while a preview or run is being set up, to ignore double clicks. */
+    private starting = false;
 
     private settingsForm: HTMLFormElement | null = null;
     private settingsFields: HTMLFieldSetElement | null = null;
@@ -158,12 +170,16 @@ export default class UI {
         if (this.startButton) this.startButton.disabled = !enabled;
     }
 
-    private startPreview() {
-        if (!this.mode || this.profile.isActive) return;
+    private async startPreview() {
+        if (!this.mode || this.profile.isActive || this.starting) return;
         const filters = this.validatedFilters();
         if (!filters) return;
 
-        this.profile = newProfile();
+        this.starting = true;
+        this.setSettingsEnabled(false);
+        const known = await knownOverwrites();
+        this.starting = false;
+        this.profile = newProfile(known);
         if (this.previewPanel) this.previewPanel.hidden = true;
         if (this.runPanelEl) this.runPanelEl.hidden = false;
         this.setSettingsEnabled(false);
@@ -185,16 +201,20 @@ export default class UI {
         return `Redust will ${what}${keepText}\n\nThe original of each item is backed up in your browser first, but this can't be undone on Reddit. Continue?`;
     }
 
-    private startRealRun() {
-        if (!this.mode || this.profile.isActive) return;
+    private async startRealRun() {
+        if (!this.mode || this.profile.isActive || this.starting) return;
         const filters = this.validatedFilters();
         if (!filters) return;
         if (!window.confirm(this.confirmMessage(this.mode, filters))) return;
 
+        this.starting = true;
+        this.setSettingsEnabled(false);
+        const known = await knownOverwrites();
+        this.starting = false;
         if (this.settingsForm) this.settingsForm.hidden = true;
         if (this.previewPanel) this.previewPanel.hidden = true;
         if (this.runPanelEl) this.runPanelEl.hidden = false;
-        this.profile = newProfile();
+        this.profile = newProfile(known);
         // Every entry is already saved in extension storage before its item is
         // changed; this download is just a convenience copy.
         this.profile.onDone = () => {
