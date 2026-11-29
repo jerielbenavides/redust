@@ -11,7 +11,7 @@
   "action": {
     "default_popup": "/static_resources/popup.html"
   },
-  "permissions": [],
+  "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": ["https://*.reddit.com/*"],

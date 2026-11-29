@@ -95,20 +95,3 @@ export function resolveAfter7Seconds() {
     }, 7000); //Increased to 7 seconds. Non Oauth = 10 api calls per min.
   });
 }
-
-export function onNetworkError(error) {
-  if (error.response) {
-    // if error code is above 2xx
-    console.log(error.response.data);
-    console.log(error.response.status);
-    console.log(error.response.headers);
-  } else if (error.request) {
-    console.log(error.request);
-  } else {
-    console.log(
-        "An Improper Request was sent to reddit.",
-        error.message
-    );
-  }
-  console.log(error);
-}

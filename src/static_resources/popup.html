@@ -52,6 +52,8 @@
             width: 100%;
             box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
             transition: all 0.3s ease;
+            cursor: pointer;
+            font-family: inherit;
         }
 
         .button:hover {
@@ -59,6 +61,12 @@
             color: white;
             box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
             transform: translateY(-2px);
+        }
+
+        .button:disabled {
+            opacity: 0.6;
+            cursor: default;
+            transform: none;
         }
 
         .button:focus {
@@ -73,15 +81,16 @@
 <p class="note">Make sure you're logged into Reddit for full access.</p>
 
 <div class="button-container">
-    <a class="button" href="https://www.reddit.com/redust/?efe2d409a42=f9ce4f81e6326&mode=comments_edit" target="_blank">
+    <button class="button" type="button" data-mode="comments_edit">
         Edit All My Comments
-    </a>
-    <a class="button" href="https://www.reddit.com/redust/?efe2d409a42=f9ce4f81e6326&mode=comments" target="_blank">
+    </button>
+    <button class="button" type="button" data-mode="comments">
         Overwrite & Delete All My Comments
-    </a>
-    <a class="button" href="https://www.reddit.com/redust/?efe2d409a42=f9ce4f81e6326&mode=posts" target="_blank">
+    </button>
+    <button class="button" type="button" data-mode="posts">
         Delete All My Posts
-    </a>
+    </button>
 </div>
+<script src="/popup.js"></script>
 </body>
 </html>

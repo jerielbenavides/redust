@@ -11,10 +11,13 @@ function modify(buffer) {
 module.exports = {
     mode: "production",
     devtool: "inline-source-map",
-    entry: path.join(__dirname, "src", "index.ts"),
+    entry: {
+        redust: path.join(__dirname, "src", "index.ts"),
+        popup: path.join(__dirname, "src", "popup.ts"),
+    },
     output: {
         path: path.join(__dirname, "dist"),
-        filename: "redust.js",
+        filename: "[name].js",
     },
     resolve: {
         extensions: [".tsx", ".ts", ".js", ".json", ".vue"],

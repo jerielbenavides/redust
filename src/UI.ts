@@ -1,4 +1,4 @@
-import Profile from "./Profile";
+import Profile, { Mode } from "./Profile";
 
 export default class UI {
     readonly templateAbsoluteUrl = chrome.runtime.getURL("static_resources/template.html");
@@ -12,7 +12,11 @@ export default class UI {
     private commentBodyEl!: HTMLElement | null;
     private editedTextEl!: HTMLElement | null;
 
-    public async injectUI() {
+    /**
+     * @param mode the mode to run, or null if this page wasn't opened from the
+     *             extension popup (in which case nothing is started).
+     */
+    public async injectUI(mode: string | null) {
         try {
             const response = await fetch(this.templateAbsoluteUrl);
             if (!response.ok) throw new Error(`Failed to load template: ${response.statusText}`);
@@ -20,14 +24,25 @@ export default class UI {
             const html = await response.text();
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = html;
-            const appElement: HTMLElement = tempDiv.querySelector('#nrhApp');
+            const appElement = tempDiv.querySelector<HTMLElement>('#nrhApp');
 
             if (appElement) {
                 this.body.innerHTML = '';
                 this.body.appendChild(appElement);
                 this.initializeUIBindings(appElement);
                 this.injectStyles();
-                this.profile.setup();
+                if (mode) {
+                    this.profile.run(mode).catch((error) => {
+                        console.error('Redust stopped unexpectedly:', error);
+                        this.profile.currentComment = {
+                            action: 'Stopped: unexpected error. See the browser console for details.'
+                        };
+                    });
+                } else {
+                    this.profile.currentComment = {
+                        action: 'To start, open Redust from the extension popup. For your safety, links to this page from anywhere else are ignored.'
+                    };
+                }
             } else {
                 console.error("No element with ID 'nrhApp' found in the loaded template.");
             }
@@ -53,7 +68,6 @@ export default class UI {
         if (!this.commentBodyEl) console.warn("commentBodyEl not found");
         if (!this.editedTextEl) console.warn("editedTextEl not found");
 
-        this.profile.setup();
         // Start the UI update process if all elements are available
         if (this.usernameEl && this.actionEl && this.sortListEl && this.currentActionEl && this.commentBodyEl && this.editedTextEl) {
             setInterval(() => this.updateUI(), 2000);
@@ -71,7 +85,7 @@ export default class UI {
 
         // Update basic profile info
         this.usernameEl.textContent = this.profile.userName || 'N/A';
-        this.actionEl.textContent = this.profile.mode === 'comments_edit'
+        this.actionEl.textContent = this.profile.mode === Mode.comments_edit
             ? 'Editing comments'
             : 'Deleting ' + (this.profile.mode || 'N/A');
 

@@ -3,101 +3,97 @@ import * as qs from 'qs';
 
 const BASE_URL = 'https://www.reddit.com/';
 
-export let networkRequests: any = {
-    getUserDetails: async (): Promise<any> => {
-        try {
-            const response = await fetch(`${BASE_URL}api/me.json`, {
-                method: 'GET',
-                headers: {
-                    'Accept': '*/*'
-                },
-                credentials: 'include'
-            });
-            if (!response.ok) {
-                throw new Error(`Network response was not ok: ${response.statusText}`);
-            }
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error(`Fetching User Information failed with Error: ${error}`);
-        }
-    },
+export interface ApiResult {
+    /** True only for a 2xx response that isn't a rate-limit error in disguise. */
+    ok: boolean;
+    /** HTTP status, or 0 if the request never got a response (network error). */
+    status: number;
+    data?: any;
+    rateLimited: boolean;
+    /** How long Reddit asked us to wait before retrying, if it said. */
+    retryAfterMs?: number;
+    rateLimitRemaining?: number;
+    rateLimitResetMs?: number;
+}
 
-    getComments: async (username: string, queryString: string = ''): Promise<any> => {
-        try {
-            const response = await fetch(`${BASE_URL}user/${username}/comments/.json${queryString}`, {
-                method: 'GET',
-                headers: {
-                    'Accept': '*/*'
-                },
-                credentials: 'include'
-            });
-            if (!response.ok) {
-                throw new Error(`Network response was not ok: ${response.statusText}`);
-            }
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error(`Fetching comments failed with Error: ${error}`);
-        }
-    },
+function parseNumberHeader(response: Response, name: string): number | undefined {
+    const value = parseFloat(response.headers.get(name) ?? '');
+    return isNaN(value) ? undefined : value;
+}
 
-    editComment: async (data: any, uh: string) => {
-        try {
-            const response = await fetch(`${BASE_URL}api/editusertext`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-Modhash': uh
-                },
-                body: qs.stringify(data),
-                credentials: 'include'
-            });
-            if (!response.ok) {
-                throw new Error(`Edit comment request failed with status: ${response.statusText}`);
-            }
-            return await response.json();
-        } catch (error) {
-            console.error(`Editing comment failed with Error: ${error}`);
-        }
-    },
+/**
+ * Old-style Reddit endpoints (editusertext, del) can answer HTTP 200 with a
+ * "you are doing that too much" error inside the body instead of a 429.
+ */
+function looksRateLimited(data: any): boolean {
+    if (data === undefined) {
+        return false;
+    }
+    const text = JSON.stringify(data);
+    return text.indexOf('RATELIMIT') !== -1 || text.indexOf('doing that too much') !== -1;
+}
 
-    deleteRedditThing: async (data: any, uh: string) => {
-        try {
-            const response = await fetch(`${BASE_URL}api/del`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-Modhash': uh
-                },
-                body: qs.stringify(data),
-                credentials: 'include'
-            });
-            if (!response.ok) {
-                throw new Error(`Delete request failed with status: ${response.statusText}`);
-            }
-            return await response.json();
-        } catch (error) {
-            console.error(`Deleting item failed with Error: ${error}`);
-        }
-    },
+async function request(path: string, init: RequestInit): Promise<ApiResult> {
+    let response: Response;
+    try {
+        response = await fetch(`${BASE_URL}${path}`, { credentials: 'include', ...init });
+    } catch (error) {
+        console.error(`Request to ${path} failed: ${error}`);
+        return { ok: false, status: 0, rateLimited: false };
+    }
 
-    getPosts: async (username: string, queryString: string = ''): Promise<any> => {
-        try {
-            const response = await fetch(`${BASE_URL}user/${username}/submitted/.json${queryString}`, {
-                method: 'GET',
-                headers: {
-                    'Accept': '*/*'
-                },
-                credentials: 'include'
-            });
-            if (!response.ok) {
-                throw new Error(`Network response was not ok: ${response.statusText}`);
-            }
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error(`Fetching posts failed with Error: ${error}`);
-        }
-    },
+    let data: any;
+    try {
+        data = await response.json();
+    } catch {
+        data = undefined;
+    }
+
+    const rateLimited = response.status === 429 || looksRateLimited(data);
+    const retryAfter = parseNumberHeader(response, 'retry-after');
+    const reset = parseNumberHeader(response, 'x-ratelimit-reset');
+    const result: ApiResult = {
+        ok: response.ok && !rateLimited,
+        status: response.status,
+        data,
+        rateLimited,
+        retryAfterMs: retryAfter !== undefined ? retryAfter * 1000
+            : rateLimited && reset !== undefined ? reset * 1000
+            : undefined,
+        rateLimitRemaining: parseNumberHeader(response, 'x-ratelimit-remaining'),
+        rateLimitResetMs: reset !== undefined ? reset * 1000 : undefined,
+    };
+    if (!result.ok) {
+        console.warn(`Request to ${path} failed with status ${response.status}${rateLimited ? ' (rate limited)' : ''}`, data);
+    }
+    return result;
+}
+
+function get(path: string): Promise<ApiResult> {
+    return request(path, { method: 'GET', headers: { 'Accept': '*/*' } });
+}
+
+function post(path: string, data: any, uh: string): Promise<ApiResult> {
+    return request(path, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-Modhash': uh,
+        },
+        body: qs.stringify(data),
+    });
+}
+
+export const networkRequests = {
+    getUserDetails: (): Promise<ApiResult> => get('api/me.json'),
+
+    getComments: (username: string, queryString: string = ''): Promise<ApiResult> =>
+        get(`user/${username}/comments/.json${queryString}`),
+
+    getPosts: (username: string, queryString: string = ''): Promise<ApiResult> =>
+        get(`user/${username}/submitted/.json${queryString}`),
+
+    editComment: (data: any, uh: string): Promise<ApiResult> => post('api/editusertext', data, uh),
+
+    deleteRedditThing: (data: any, uh: string): Promise<ApiResult> => post('api/del', data, uh),
 };
