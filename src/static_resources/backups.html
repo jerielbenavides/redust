@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Redust backups</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3a5f, #161b29);
+            color: #f1f1f1;
+            font-family: 'Roboto', Arial, sans-serif;
+        }
+
+        main {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 2rem 16px;
+        }
+
+        h1 {
+            color: #ff6b6b;
+            margin: 0 0 0.5rem;
+        }
+
+        .intro {
+            color: #b2bec3;
+            margin: 0 0 2rem;
+            line-height: 1.5;
+        }
+
+        .run {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            background: rgba(44, 62, 80, 0.8);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .run-title {
+            font-weight: 700;
+            color: #c7ecee;
+        }
+
+        .run-detail {
+            color: #b2bec3;
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        .run-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        button {
+            background: #2c3e50;
+            color: #f1f1f1;
+            border: 1px solid #ff6b6b;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #3d566e;
+        }
+
+        button.danger {
+            border-color: #b2bec3;
+            color: #b2bec3;
+        }
+
+        .empty, .error {
+            color: #b2bec3;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Saved backups</h1>
+    <p class="intro">
+        Before Redust edits or deletes anything, it saves the original here, in your browser's extension storage.
+        Nothing is uploaded anywhere. Backups stay until you delete them.
+    </p>
+    <div id="runs"><p class="empty">Loading...</p></div>
+</main>
+<script src="/backups.js"></script>
+</body>
+</html>

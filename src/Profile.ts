@@ -1,4 +1,5 @@
 import { networkRequests, ApiResult } from './NetworkRequests';
+import { buildBackupFile, BackupRunMeta } from './backupStore';
 import * as utils from './utils.js';
 
 export enum Mode {
@@ -7,7 +8,49 @@ export enum Mode {
     comments_edit = 'comments_edit',
 }
 
+export type RunState = 'idle' | 'running' | 'paused' | 'finished' | 'stopped';
+
+/** The original content of an item, saved before Redust changes it. */
+export interface BackupEntry {
+    kind: 'comment' | 'post';
+    id: string;
+    subreddit: string;
+    permalink: string;
+    created_utc: number;
+    score: number;
+    body?: string;
+    title?: string;
+    selftext?: string;
+    url?: string;
+    outcome: 'pending' | 'edited' | 'deleted' | 'deleted_without_overwrite' | 'failed';
+}
+
+export interface RunStats {
+    completed: number;
+    failed: number;
+    deletedWithoutOverwrite: number;
+    startedAt?: number;
+    finishedAt?: number;
+    /** Time spent paused, excluded from the elapsed time. */
+    pausedMs: number;
+}
+
+/** Injectable dependencies, so tests can use a fake Reddit and instant sleeps. */
+export interface ProfileDeps {
+    api?: typeof networkRequests;
+    sleep?: (ms: number) => Promise<void>;
+    now?: () => number;
+    /**
+     * Durably stores one backup entry. Called before an item is first changed
+     * (the run stops if it fails) and again whenever its outcome changes.
+     */
+    saveBackup?: (meta: BackupRunMeta, index: number, entry: BackupEntry) => Promise<void>;
+}
+
 const PAGE_SIZE = 100;
+// Delay after each item and before each listing fetch. Non-OAuth clients get
+// roughly 10 requests per minute.
+const ACTION_DELAY_MS = 7 * 1000;
 // Temporary failures (rate limits, 5xx, network errors) are retried with
 // exponential backoff: 15s, 30s, 60s, 120s, i.e. about 4 minutes in total
 // before the run stops.
@@ -25,6 +68,14 @@ class RunStopped {
     constructor(readonly what: string, readonly status: number) {}
 }
 
+/** Thrown when a backup entry can't be saved, so nothing is changed without one. */
+class BackupFailed {
+    constructor(readonly error: unknown) {}
+}
+
+/** Thrown at the next safe point after the user presses Stop. */
+class UserStopped {}
+
 function isMode(value: string): value is Mode {
     return value === Mode.posts || value === Mode.comments || value === Mode.comments_edit;
 }
@@ -33,7 +84,7 @@ function isTemporaryFailure(result: ApiResult): boolean {
     return !result.ok && (result.status === 0 || result.rateLimited || result.status >= 500);
 }
 
-function sleep(ms: number): Promise<void> {
+function defaultSleep(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -44,6 +95,11 @@ export default class Profile {
         action: '..loading',
     };
     mode?: Mode;
+    state: RunState = 'idle';
+    readonly stats: RunStats = { completed: 0, failed: 0, deletedWithoutOverwrite: 0, pausedMs: 0 };
+    readonly backup: BackupEntry[] = [];
+    /** Called once when the run ends, whether it finished or stopped. */
+    onDone?: () => void;
     sortIndex: number = 0;
     sort = [
         '?sort=new',
@@ -64,26 +120,108 @@ export default class Profile {
         '?sort=top&t=all',
     ];
 
+    private readonly api: typeof networkRequests;
+    private readonly sleepFn: (ms: number) => Promise<void>;
+    private readonly now: () => number;
+    private readonly saveBackupFn: (meta: BackupRunMeta, index: number, entry: BackupEntry) => Promise<void>;
+    private runId = '';
+
     // Fullnames of every item that has been finished (succeeded or failed
     // permanently), across all sorts. An item is never attempted twice, so a
     // comment that can't be edited or deleted can't cause an endless loop.
     private handled = new Set<string>();
-    private completed = 0;
-    private failures = 0;
-    private deletedWithoutOverwrite = 0;
+
+    private stopRequested = false;
+    // True between a successful overwrite and the matching delete. Stop is not
+    // allowed to cut that window short, or the comment would be left
+    // overwritten but not deleted.
+    private mustFinishItem = false;
+    private pausedAtCheckpoint = false;
+    private pauseStartedAt?: number;
+    private doneFired = false;
+    private cancelWait?: () => void;
+    private resumeWaiter?: () => void;
+
+    constructor(deps: ProfileDeps = {}) {
+        this.api = deps.api ?? networkRequests;
+        this.sleepFn = deps.sleep ?? defaultSleep;
+        this.now = deps.now ?? Date.now;
+        this.saveBackupFn = deps.saveBackup ?? (() => Promise.resolve());
+    }
+
+    /** True once a pause has taken effect (the current item has finished). */
+    get isPausedNow(): boolean {
+        return this.state === 'paused' && this.pausedAtCheckpoint;
+    }
+
+    get isActive(): boolean {
+        return this.state === 'running' || this.state === 'paused';
+    }
+
+    /** True after Stop is pressed, until the run has actually stopped. */
+    get isStopping(): boolean {
+        return this.stopRequested && this.isActive;
+    }
+
+    /** Time the run has been working, not counting pauses. */
+    public activeElapsedMs(): number {
+        if (this.stats.startedAt === undefined) {
+            return 0;
+        }
+        const end = this.stats.finishedAt ?? this.now();
+        const pausedNow = this.pauseStartedAt !== undefined ? this.now() - this.pauseStartedAt : 0;
+        return Math.max(0, end - this.stats.startedAt - this.stats.pausedMs - pausedNow);
+    }
+
+    /** Pauses before the next item or listing fetch. */
+    public pause() {
+        if (this.state === 'running' && !this.stopRequested) {
+            this.state = 'paused';
+        }
+    }
+
+    public resume() {
+        if (this.state === 'paused') {
+            this.state = 'running';
+            this.resumeWaiter?.();
+        }
+    }
+
+    /**
+     * Stops before the next item or listing fetch. The item in progress is
+     * finished first: in particular, once a comment has been overwritten its
+     * delete is always completed (including rate-limit waits) unless Reddit
+     * keeps failing for the whole retry window.
+     */
+    public stop() {
+        if (!this.isActive) {
+            return;
+        }
+        this.stopRequested = true;
+        if (!this.mustFinishItem) {
+            this.cancelWait?.();
+        }
+        this.resumeWaiter?.();
+    }
 
     public async run(mode: string) {
+        if (this.state !== 'idle') {
+            return;
+        }
         if (!isMode(mode)) {
-            this.setStatus(`Unknown mode "${mode}".`);
+            this.finish('stopped', `Unknown mode "${mode}".`);
             return;
         }
         this.mode = mode;
+        this.state = 'running';
+        this.stats.startedAt = this.now();
+        this.runId = `${this.stats.startedAt}-${Math.random().toString(36).slice(2, 8)}`;
 
         try {
-            const me = await this.call('load your Reddit account', () => networkRequests.getUserDetails());
+            const me = await this.call('load your Reddit account', () => this.api.getUserDetails());
             if (!me.ok || !me.data?.data?.name) {
                 this.userName = 'Not logged in';
-                this.setStatus('Could not find your Reddit account. Log in to reddit.com, then start Redust again from the extension popup.');
+                this.finish('stopped', 'Could not find your Reddit account. Log in to reddit.com, then start Redust again from the extension popup.');
                 return;
             }
             this.userName = me.data.data.name;
@@ -93,26 +231,57 @@ export default class Profile {
                 await this.processSort(this.sort[this.sortIndex]);
             }
         } catch (error) {
-            if (error instanceof RunStopped) {
-                const reason = error.status === 0 ? 'no response' : `HTTP ${error.status}`;
-                this.setStatus(`Stopped: could not ${error.what} (${reason}). Wait a few minutes, then start again from the extension popup.`);
+            if (error instanceof UserStopped) {
+                const verb = this.mode === Mode.comments_edit ? 'edited' : 'deleted';
+                this.finish('stopped', this.summary(`Stopped. ${this.stats.completed} item(s) ${verb} before stopping.`));
                 return;
             }
+            if (error instanceof RunStopped) {
+                const reason = error.status === 0 ? 'no response' : `HTTP ${error.status}`;
+                this.finish('stopped', `Stopped: could not ${error.what} (${reason}). Wait a few minutes, then start again from the extension popup.`);
+                return;
+            }
+            if (error instanceof BackupFailed) {
+                console.error('Redust: could not save backup entry', error.error);
+                this.finish('stopped', 'Stopped: could not save the backup to extension storage, so nothing more was changed. Download the backup from this page, free up browser storage, then start again.');
+                return;
+            }
+            this.finish('stopped', 'Stopped: unexpected error. See the browser console for details.');
             throw error;
         }
 
-        this.setStatus(this.summary());
+        this.finish('finished', this.summary(this.mode === Mode.comments_edit
+            ? `All comments anonymized (${this.stats.completed} edited).`
+            : `All ${this.mode} deleted! (${this.stats.completed} deleted)`));
     }
 
-    private summary(): string {
-        const parts = [this.mode === Mode.comments_edit
-            ? `All comments anonymized (${this.completed} edited).`
-            : `All ${this.mode} deleted! (${this.completed} deleted)`];
-        if (this.deletedWithoutOverwrite > 0) {
-            parts.push(`${this.deletedWithoutOverwrite} comment(s) could not be overwritten first (archived or locked) and were deleted directly.`);
+    /** Everything needed to recover the original content of processed items. */
+    public getBackup() {
+        return buildBackupFile({ user: this.userName, mode: this.mode }, this.backup, this.now());
+    }
+
+    private finish(state: RunState, message: string) {
+        this.state = state;
+        this.stats.finishedAt = this.now();
+        this.setStatus(message);
+        if (this.doneFired) {
+            return;
         }
-        if (this.failures > 0) {
-            parts.push(`${this.failures} item(s) could not be processed; see the browser console for details.`);
+        this.doneFired = true;
+        try {
+            this.onDone?.();
+        } catch (error) {
+            console.error('Redust: onDone handler failed', error);
+        }
+    }
+
+    private summary(headline: string): string {
+        const parts = [headline];
+        if (this.stats.deletedWithoutOverwrite > 0) {
+            parts.push(`${this.stats.deletedWithoutOverwrite} comment(s) could not be overwritten first (archived or locked) and were deleted directly.`);
+        }
+        if (this.stats.failed > 0) {
+            parts.push(`${this.stats.failed} item(s) could not be processed; see the browser console for details.`);
         }
         return parts.join(' ');
     }
@@ -151,12 +320,13 @@ export default class Profile {
             }
 
             for (const thing of pending) {
+                await this.checkpoint();
                 if (await this.processThing(thing)) {
                     deletedSinceTop = true;
                 }
                 this.handled.add(thing.data.name);
                 this.currentComment.action = 'Performing checks...';
-                await utils.resolveAfter7Seconds();
+                await this.wait(ACTION_DELAY_MS);
             }
         }
     }
@@ -166,10 +336,11 @@ export default class Profile {
         const kind = this.mode === Mode.posts ? 'posts' : 'comments';
         const what = `fetch your ${kind}`;
         this.setStatus(`Fetching ${kind} (${this.getHumanizedSort(sort).trim()})...`);
-        await utils.resolveAfter7Seconds();
+        await this.wait(ACTION_DELAY_MS);
+        await this.checkpoint();
         const result = await this.call(what, () => this.mode === Mode.posts
-            ? networkRequests.getPosts(this.userName, query)
-            : networkRequests.getComments(this.userName, query));
+            ? this.api.getPosts(this.userName, query)
+            : this.api.getComments(this.userName, query));
         const listing = result.data?.data;
         if (!result.ok || !Array.isArray(listing?.children)) {
             throw new RunStopped(what, result.status);
@@ -180,18 +351,22 @@ export default class Profile {
     /** Processes one comment or post. Returns true if it was deleted. */
     private async processThing(thing: any): Promise<boolean> {
         if (this.mode === Mode.posts) {
-            const post = new Post(thing);
+            const post = new Post(thing, this.api);
+            const entry = await this.addToBackup('post', thing.data);
             this.setStatus(`Deleting Post titled ${post.title}\nposted to the subreddit: ${post.subreddit}`);
             const deleted = await this.call('delete a post', () => post.delete(this.modhash));
             if (!deleted.ok) {
+                await this.setOutcome(entry, 'failed');
                 this.recordFailure('delete post', post.thing_id, deleted);
                 return false;
             }
-            this.completed++;
+            await this.setOutcome(entry, 'deleted');
+            this.stats.completed++;
             return true;
         }
 
-        const comment = new Comment(thing);
+        const comment = new Comment(thing, this.api);
+        const entry = await this.addToBackup('comment', thing.data);
         this.currentComment = { action: 'Editing Comment...', comment };
         const edit = await this.call('edit a comment', () => comment.editComment(this.modhash));
         // Temporary failures were already retried (or stopped the run), so a
@@ -201,27 +376,92 @@ export default class Profile {
 
         if (this.mode === Mode.comments_edit) {
             if (edited) {
-                this.completed++;
+                await this.setOutcome(entry, 'edited');
+                this.stats.completed++;
             } else {
+                await this.setOutcome(entry, 'failed');
                 this.recordFailure('edit comment', comment.thing_id, edit);
             }
             return false;
         }
 
-        this.currentComment.action = edited
-            ? 'Deleting Comment...'
-            : 'Could not overwrite this comment (it may be archived or locked). Deleting it anyway...';
-        const deleted = await this.call('delete a comment', () => comment.deleteComment(this.modhash));
-        if (!deleted.ok) {
-            this.recordFailure('delete comment', comment.thing_id, deleted);
-            return false;
+        if (edited) {
+            // From here until the delete completes, Stop must not interrupt.
+            this.mustFinishItem = true;
+            await this.setOutcome(entry, 'edited');
         }
-        if (!edited) {
-            this.deletedWithoutOverwrite++;
+        try {
+            this.currentComment.action = edited
+                ? 'Deleting Comment...'
+                : 'Could not overwrite this comment (it may be archived or locked). Deleting it anyway...';
+            const deleted = await this.call('delete a comment', () => comment.deleteComment(this.modhash));
+            if (!deleted.ok) {
+                if (!edited) {
+                    await this.setOutcome(entry, 'failed');
+                }
+                this.recordFailure('delete comment', comment.thing_id, deleted);
+                return false;
+            }
+        } finally {
+            this.mustFinishItem = false;
+        }
+        if (edited) {
+            await this.setOutcome(entry, 'deleted');
+        } else {
+            await this.setOutcome(entry, 'deleted_without_overwrite');
+            this.stats.deletedWithoutOverwrite++;
             console.warn(`Redust: deleted ${comment.thing_id} without overwriting it first`, edit);
         }
-        this.completed++;
+        this.stats.completed++;
         return true;
+    }
+
+    /** Records an item's original content, durably, before anything changes it. */
+    private async addToBackup(kind: 'comment' | 'post', data: any): Promise<BackupEntry> {
+        const entry: BackupEntry = {
+            kind,
+            id: data.name,
+            subreddit: data.subreddit,
+            permalink: data.permalink ? `https://www.reddit.com${data.permalink}` : '',
+            created_utc: data.created_utc,
+            score: data.score,
+            outcome: 'pending',
+        };
+        if (kind === 'comment') {
+            entry.body = data.body;
+        } else {
+            entry.title = data.title;
+            entry.selftext = data.selftext;
+            entry.url = data.url;
+        }
+        this.backup.push(entry);
+        try {
+            await this.persist(entry);
+        } catch (error) {
+            throw new BackupFailed(error);
+        }
+        return entry;
+    }
+
+    /** Updates an entry's outcome. The original is already saved, so a failed save only logs. */
+    private async setOutcome(entry: BackupEntry, outcome: BackupEntry['outcome']) {
+        entry.outcome = outcome;
+        try {
+            await this.persist(entry);
+        } catch (error) {
+            console.warn('Redust: could not update backup entry outcome', error);
+        }
+    }
+
+    private persist(entry: BackupEntry): Promise<void> {
+        const meta: BackupRunMeta = {
+            runId: this.runId,
+            user: this.userName,
+            mode: this.mode ?? '',
+            startedAt: this.stats.startedAt ?? 0,
+            count: this.backup.length,
+        };
+        return this.saveBackupFn(meta, this.backup.indexOf(entry), entry);
     }
 
     /**
@@ -247,6 +487,9 @@ export default class Profile {
             const wait = Math.min(Math.max(result.retryAfterMs ?? backoff, backoff), MAX_WAIT_MS);
             const reason = result.rateLimited ? 'Reddit is rate limiting us' : 'Reddit did not respond properly';
             await this.waitWithStatus(`${reason}. Retrying in ${Math.ceil(wait / 1000)} seconds (attempt ${attempt + 1} of ${MAX_ATTEMPTS})...`, wait);
+            if (this.stopRequested && !this.mustFinishItem) {
+                throw new UserStopped();
+            }
         }
     }
 
@@ -261,8 +504,51 @@ export default class Profile {
     private async waitWithStatus(message: string, ms: number) {
         const previous = this.currentComment.action;
         this.currentComment.action = message;
-        await sleep(ms);
+        await this.wait(ms);
         this.currentComment.action = previous;
+    }
+
+    /**
+     * Sleeps for `ms`, ending early if Stop is pressed (except while an
+     * overwritten comment still has to be deleted). Uses a single timer rather
+     * than polling, because browsers heavily throttle chains of short timers in
+     * background tabs.
+     */
+    private wait(ms: number): Promise<void> {
+        if (this.stopRequested && !this.mustFinishItem) {
+            return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+            let done = false;
+            const finish = () => {
+                if (!done) {
+                    done = true;
+                    this.cancelWait = undefined;
+                    resolve();
+                }
+            };
+            this.cancelWait = finish;
+            this.sleepFn(ms).then(finish);
+        });
+    }
+
+    /** A safe point between items: honours Stop, and waits here while paused. */
+    private async checkpoint() {
+        if (this.stopRequested) {
+            throw new UserStopped();
+        }
+        if (this.state === 'paused') {
+            this.pausedAtCheckpoint = true;
+            this.pauseStartedAt = this.now();
+            await new Promise<void>((resolve) => { this.resumeWaiter = resolve; });
+            this.stats.pausedMs += this.now() - this.pauseStartedAt;
+            this.pauseStartedAt = undefined;
+            this.resumeWaiter = undefined;
+            this.pausedAtCheckpoint = false;
+            if (this.stopRequested) {
+                throw new UserStopped();
+            }
+        }
     }
 
     private setStatus(action: string) {
@@ -270,7 +556,7 @@ export default class Profile {
     }
 
     private recordFailure(what: string, thingId: string, result: ApiResult) {
-        this.failures++;
+        this.stats.failed++;
         console.warn(`Redust: failed to ${what} ${thingId} (HTTP ${result.status})`, result.data);
     }
 
@@ -290,7 +576,7 @@ class Comment {
     private subreddit: string;
     readonly editedText: string = utils.generateRandomPhrase();
 
-    constructor(redditThing: any) {
+    constructor(redditThing: any, private api: typeof networkRequests) {
         this.thing_id = redditThing.data.name;
         this.body = redditThing.data.body;
         this.subreddit = redditThing.data.subreddit;
@@ -305,7 +591,7 @@ class Comment {
             uh,
             renderstyle: 'html',
         };
-        return networkRequests.editComment(payload, uh);
+        return this.api.editComment(payload, uh);
     }
 
     public deleteComment(uh: string): Promise<ApiResult> {
@@ -315,7 +601,7 @@ class Comment {
             uh,
             renderstyle: 'html'
         };
-        return networkRequests.deleteRedditThing(payload, uh);
+        return this.api.deleteRedditThing(payload, uh);
     }
 }
 
@@ -324,7 +610,7 @@ class Post {
     readonly subreddit: string;
     readonly title: string;
 
-    constructor(redditThing: any) {
+    constructor(redditThing: any, private api: typeof networkRequests) {
         this.thing_id = redditThing.data.name;
         this.subreddit = redditThing.data.subreddit;
         this.title = redditThing.data.title;
@@ -337,6 +623,6 @@ class Post {
             uh,
             renderstyle: 'html',
         };
-        return networkRequests.deleteRedditThing(payload, uh);
+        return this.api.deleteRedditThing(payload, uh);
     }
 }

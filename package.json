@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "webpack -w",
     "build": "webpack",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "typecheck": "tsc --noEmit && tsc -p test",
+    "test": "vitest run"
   },
   "repository": {
     "type": "git",
@@ -26,10 +27,12 @@
   "homepage": "https://github.com/sr33/ares#readme",
   "devDependencies": {
     "@types/chrome": "0.0.86",
+    "@types/node": "^22.20.7",
     "copy-webpack-plugin": "^11.0.0",
     "html-loader": "^5.1.0",
     "ts-loader": "^9.5.1",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "axios": "^1.7.7",

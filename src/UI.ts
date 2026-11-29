@@ -1,9 +1,19 @@
 import Profile, { Mode } from "./Profile";
+import { saveBackupEntry } from "./backupStore";
+
+function formatDuration(ms: number): string {
+    const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+    return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
+}
 
 export default class UI {
     readonly templateAbsoluteUrl = chrome.runtime.getURL("static_resources/template.html");
     readonly body: HTMLBodyElement = document.getElementsByTagName('body')[0];
-    public profile: Profile = new Profile();
+    public profile: Profile = new Profile({ saveBackup: saveBackupEntry });
 
     private usernameEl!: HTMLElement | null;
     private actionEl!: HTMLElement | null;
@@ -11,6 +21,12 @@ export default class UI {
     private currentActionEl!: HTMLElement | null;
     private commentBodyEl!: HTMLElement | null;
     private editedTextEl!: HTMLElement | null;
+
+    private runPanelEl: HTMLElement | null = null;
+    private pauseButton: HTMLButtonElement | null = null;
+    private stopButton: HTMLButtonElement | null = null;
+    private backupButton: HTMLButtonElement | null = null;
+    private statEls: { [name: string]: HTMLElement | null } = {};
 
     /**
      * @param mode the mode to run, or null if this page wasn't opened from the
@@ -32,23 +48,61 @@ export default class UI {
                 this.initializeUIBindings(appElement);
                 this.injectStyles();
                 if (mode) {
-                    this.profile.run(mode).catch((error) => {
-                        console.error('Redust stopped unexpectedly:', error);
-                        this.profile.currentComment = {
-                            action: 'Stopped: unexpected error. See the browser console for details.'
-                        };
-                    });
+                    this.startRun(mode);
                 } else {
                     this.profile.currentComment = {
-                        action: 'To start, open Redust from the extension popup. For your safety, links to this page from anywhere else are ignored.'
+                        action: 'To start, open Redust from the extension popup. For your safety, links to this page from anywhere else are ignored. Backups from earlier runs are under "Saved backups" in the popup.'
                     };
                 }
+                this.updateUI();
             } else {
                 console.error("No element with ID 'nrhApp' found in the loaded template.");
             }
         } catch (error) {
             console.error(`Error while trying to inject UI -> ${error}`);
         }
+    }
+
+    private startRun(mode: string) {
+        if (this.runPanelEl) {
+            this.runPanelEl.hidden = false;
+        }
+        // Every entry is already saved in extension storage before its item is
+        // changed; this download is just a convenience copy.
+        this.profile.onDone = () => {
+            if (this.profile.backup.length > 0) {
+                this.downloadBackup();
+            }
+            this.updateUI();
+        };
+        // Browsers only show this prompt if the page has been clicked at least
+        // once, so it's a courtesy, not a safety net.
+        window.addEventListener('beforeunload', (event) => {
+            if (this.profile.isActive) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
+        this.profile.run(mode).catch((error) => {
+            console.error('Redust stopped unexpectedly:', error);
+            this.profile.currentComment = {
+                action: 'Stopped: unexpected error. See the browser console for details.'
+            };
+        });
+    }
+
+    private downloadBackup() {
+        const backup = this.profile.getBackup();
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const stamp = backup.exportedAt.replace(/[:.]/g, '-');
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `redust-backup-${this.profile.userName}-${this.profile.mode}-${stamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
     }
 
     private initializeUIBindings(appElement: HTMLElement) {
@@ -60,6 +114,28 @@ export default class UI {
         this.commentBodyEl = appElement.querySelector('.comment-box blockquote:nth-of-type(1)');
         this.editedTextEl = appElement.querySelector('.comment-box blockquote:nth-of-type(2)');
 
+        this.runPanelEl = appElement.querySelector('.run-panel');
+        this.pauseButton = appElement.querySelector('.pause-button');
+        this.stopButton = appElement.querySelector('.stop-button');
+        this.backupButton = appElement.querySelector('.backup-button');
+        for (const name of ['completed', 'completed-label', 'failed', 'direct', 'direct-box', 'elapsed', 'average']) {
+            this.statEls[name] = appElement.querySelector(`.stat-${name}`);
+        }
+
+        this.pauseButton?.addEventListener('click', () => {
+            if (this.profile.state === 'paused') {
+                this.profile.resume();
+            } else {
+                this.profile.pause();
+            }
+            this.updateUI();
+        });
+        this.stopButton?.addEventListener('click', () => {
+            this.profile.stop();
+            this.updateUI();
+        });
+        this.backupButton?.addEventListener('click', () => this.downloadBackup());
+
         // Null-check and log missing elements
         if (!this.usernameEl) console.warn("usernameEl not found");
         if (!this.actionEl) console.warn("actionEl not found");
@@ -70,7 +146,7 @@ export default class UI {
 
         // Start the UI update process if all elements are available
         if (this.usernameEl && this.actionEl && this.sortListEl && this.currentActionEl && this.commentBodyEl && this.editedTextEl) {
-            setInterval(() => this.updateUI(), 2000);
+            setInterval(() => this.updateUI(), 1000);
         } else {
             console.error("Some elements were not found; UI updates are disabled.");
         }
@@ -99,9 +175,55 @@ export default class UI {
         });
 
         // Update current action and comment content
-        this.currentActionEl.textContent = this.profile.currentComment.action || 'No Action';
+        let action = this.profile.currentComment.action || 'No Action';
+        if (this.profile.isStopping) {
+            action = `${action} (Stopping after the current item...)`;
+        } else if (this.profile.isPausedNow) {
+            action = 'Paused. Press Resume to continue.';
+        } else if (this.profile.state === 'paused') {
+            action = `${action} (Pausing after the current step...)`;
+        }
+        this.currentActionEl.textContent = action;
         this.commentBodyEl.textContent = this.profile.currentComment.comment?.body || 'This is where your reddit comments go! They will be edited and/or deleted';
         this.editedTextEl.textContent = this.profile.currentComment.comment?.editedText || 'This is where the updated comment goes! The extension performs an action every 7 seconds to avoid reddit\'s limits.';
+
+        this.updateRunPanel();
+    }
+
+    private updateRunPanel() {
+        const profile = this.profile;
+        const stats = profile.stats;
+
+        if (this.pauseButton) {
+            this.pauseButton.textContent = profile.state === 'paused' ? 'Resume' : 'Pause';
+            this.pauseButton.disabled = !profile.isActive || profile.isStopping;
+        }
+        if (this.stopButton) {
+            this.stopButton.disabled = !profile.isActive || profile.isStopping;
+            this.stopButton.textContent = profile.isStopping ? 'Stopping...' : 'Stop';
+        }
+        if (this.backupButton) {
+            this.backupButton.disabled = profile.backup.length === 0;
+            this.backupButton.textContent = `Download backup (${profile.backup.length})`;
+        }
+
+        const set = (name: string, text: string) => {
+            const el = this.statEls[name];
+            if (el) el.textContent = text;
+        };
+        set('completed', `${stats.completed}`);
+        set('completed-label', profile.mode === Mode.comments_edit ? 'edited' : 'deleted');
+        set('failed', `${stats.failed}`);
+        set('direct', `${stats.deletedWithoutOverwrite}`);
+        const directBox = this.statEls['direct-box'];
+        if (directBox) directBox.hidden = profile.mode !== Mode.comments;
+
+        if (stats.startedAt !== undefined) {
+            const elapsed = profile.activeElapsedMs();
+            set('elapsed', formatDuration(elapsed));
+            const processed = stats.completed + stats.failed;
+            set('average', processed > 0 ? `${(elapsed / processed / 1000).toFixed(1)}s` : '–');
+        }
     }
 
     private getHumanizedSort(sort: string) {
@@ -286,6 +408,72 @@ export default class UI {
 
     .m-b-lg {
         margin-bottom: 2rem;
+    }
+
+    /* Run controls and live stats */
+    .run-panel[hidden], .stat[hidden] {
+        display: none;
+    }
+
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .control-button {
+        background: #2c3e50;
+        color: #f1f1f1;
+        border: 1px solid #ff6b6b;
+        border-radius: 8px;
+        padding: 0.6rem 1.2rem;
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.2s ease;
+    }
+
+    .control-button:hover:not(:disabled) {
+        background: #3d566e;
+    }
+
+    .control-button:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    .stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .stat {
+        display: flex;
+        flex-direction: column;
+        background: rgba(44, 62, 80, 0.8);
+        border-radius: 8px;
+        padding: 0.6rem 1rem;
+        min-width: 5.5rem;
+    }
+
+    .stat-value {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #c7ecee;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+        font-size: 0.85rem;
+        color: #b2bec3;
+    }
+
+    .stats-note {
+        font-size: 0.85rem;
+        color: #b2bec3;
+        margin: 0.75rem 0 0;
     }
     `;
 

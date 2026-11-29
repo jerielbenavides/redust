@@ -82,16 +82,3 @@ export function generateRandomPhrase() {
 
   return generate();
 }
-
-/**
- * @function resolveAfter7Seconds: Simulates sleep() for 7 seconds and returns a promise.
- * to be used in conjunction with await.
- * Primary purpose is to respect reddit's API ratelimits
- */
-export function resolveAfter7Seconds() {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve("resolved");
-    }, 7000); //Increased to 7 seconds. Non Oauth = 10 api calls per min.
-  });
-}

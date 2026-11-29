@@ -26,6 +26,21 @@
 
             <div class="column column-2">
                 <span class="current-action nuke-color">Starting soon...</span>
+                <div class="run-panel" hidden>
+                    <div class="controls">
+                        <button type="button" class="control-button pause-button">Pause</button>
+                        <button type="button" class="control-button stop-button">Stop</button>
+                        <button type="button" class="control-button backup-button" disabled>Download backup</button>
+                    </div>
+                    <div class="stats">
+                        <div class="stat"><span class="stat-value stat-completed">0</span><span class="stat-label stat-completed-label">done</span></div>
+                        <div class="stat"><span class="stat-value stat-failed">0</span><span class="stat-label">failed</span></div>
+                        <div class="stat stat-direct-box"><span class="stat-value stat-direct">0</span><span class="stat-label">deleted without overwrite</span></div>
+                        <div class="stat"><span class="stat-value stat-elapsed">0:00</span><span class="stat-label">elapsed</span></div>
+                        <div class="stat"><span class="stat-value stat-average">&ndash;</span><span class="stat-label">per item</span></div>
+                    </div>
+                    <p class="stats-note">Reddit doesn't say how many items you have, so there's no time-remaining estimate. The original of every item is saved in your browser before it's changed. A copy downloads when the run ends, and all backups stay under "Saved backups" in the extension popup until you delete them.</p>
+                </div>
                 <div class="comment-box">
                     <blockquote class="comment-body">This is where your reddit comments go! They will be edited and/or deleted</blockquote>
                     <span class="to-text">to</span>

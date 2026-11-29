@@ -14,3 +14,7 @@ buttons.forEach((button) => {
         chrome.tabs.create({ url }, () => window.close());
     });
 });
+
+document.getElementById('open-backups')?.addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('static_resources/backups.html') }, () => window.close());
+});

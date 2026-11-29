@@ -63,6 +63,13 @@
             transform: translateY(-2px);
         }
 
+        .button-secondary {
+            background: transparent;
+            color: #f8b894;
+            border: 1px solid #f8b894;
+            box-shadow: none;
+        }
+
         .button:disabled {
             opacity: 0.6;
             cursor: default;
@@ -89,6 +96,9 @@
     </button>
     <button class="button" type="button" data-mode="posts">
         Delete All My Posts
+    </button>
+    <button class="button button-secondary" type="button" id="open-backups">
+        Saved backups
     </button>
 </div>
 <script src="/popup.js"></script>

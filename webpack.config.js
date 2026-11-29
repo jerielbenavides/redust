@@ -14,6 +14,7 @@ module.exports = {
     entry: {
         redust: path.join(__dirname, "src", "index.ts"),
         popup: path.join(__dirname, "src", "popup.ts"),
+        backups: path.join(__dirname, "src", "backups.ts"),
     },
     output: {
         path: path.join(__dirname, "dist"),
