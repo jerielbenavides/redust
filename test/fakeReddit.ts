@@ -32,6 +32,10 @@ export interface FakeRedditOptions {
     budgetResetMsAfterEdit?: number;
 }
 
+/** The fake clock's starting time. Item i was created i days before this. */
+export const FAKE_START_MS = Date.UTC(2026, 0, 1);
+const DAY_S = 24 * 60 * 60;
+
 /**
  * An in-memory stand-in for the Reddit endpoints Redust uses, with the awkward
  * parts of the real thing: archived comments, listing caches that still show
@@ -52,9 +56,10 @@ export function createFakeReddit(options: FakeRedditOptions = {}) {
         name: `t1_${i}`,
         body: `original comment ${i}`,
         title: `post ${i}`,
-        subreddit: 'test',
+        // Every 10th item (3, 13, 23, ...) is in r/Pics; the rest in r/test.
+        subreddit: i % 10 === 3 ? 'Pics' : 'test',
         permalink: `/r/test/comments/x/${i}/`,
-        created_utc: 1700000000 + i,
+        created_utc: FAKE_START_MS / 1000 - i * DAY_S,
         score: i,
         archived: archivedEvery > 0 && i % archivedEvery === 0,
         deletedAt: null,
@@ -71,7 +76,7 @@ export function createFakeReddit(options: FakeRedditOptions = {}) {
         failDelete?: (attempt: number) => boolean;
     } = {};
 
-    let clock = 0;
+    let clock = FAKE_START_MS;
     let budgetResetsAt = 0;
     /** Advances the fake clock once the sleep is over, like real time would. */
     const sleep = (ms: number) => new Promise<void>((resolve) => setImmediate(() => {

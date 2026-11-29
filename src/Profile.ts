@@ -1,5 +1,6 @@
 import { networkRequests, ApiResult } from './NetworkRequests';
 import { buildBackupFile, BackupRunMeta } from './backupStore';
+import { keepReason, KeepReason, RunFilters } from './filters';
 import * as utils from './utils.js';
 
 export enum Mode {
@@ -33,6 +34,22 @@ export interface RunStats {
     finishedAt?: number;
     /** Time spent paused, excluded from the elapsed time. */
     pausedMs: number;
+    /** Items left alone because of the filters. */
+    kept: number;
+    keptByReason: { [reason in KeepReason]: number };
+}
+
+/** One item seen by a preview (dry run). */
+export interface PreviewItem {
+    kind: 'comment' | 'post';
+    id: string;
+    subreddit: string;
+    permalink: string;
+    created_utc: number;
+    score: number;
+    text: string;
+    /** Why the real run would keep it, or null if it would be changed. */
+    keep: KeepReason | null;
 }
 
 /** Injectable dependencies, so tests can use a fake Reddit and instant sleeps. */
@@ -96,8 +113,20 @@ export default class Profile {
     };
     mode?: Mode;
     state: RunState = 'idle';
-    readonly stats: RunStats = { completed: 0, failed: 0, deletedWithoutOverwrite: 0, pausedMs: 0 };
+    readonly stats: RunStats = {
+        completed: 0,
+        failed: 0,
+        deletedWithoutOverwrite: 0,
+        pausedMs: 0,
+        kept: 0,
+        keptByReason: { keep_list: 0, subreddit: 0, too_recent: 0, score: 0 },
+    };
     readonly backup: BackupEntry[] = [];
+    /** Every item a preview saw, in the order seen. Empty for real runs. */
+    readonly previewItems: PreviewItem[] = [];
+    /** True for a preview: listings are read, nothing is changed. */
+    dryRun = false;
+    filters: RunFilters = {};
     /** Called once when the run ends, whether it finished or stopped. */
     onDone?: () => void;
     sortIndex: number = 0;
@@ -204,10 +233,16 @@ export default class Profile {
         this.resumeWaiter?.();
     }
 
-    public async run(mode: string) {
+    /**
+     * Runs once. With `dryRun`, only reads the listings and fills
+     * `previewItems`: no edits, deletes or backups.
+     */
+    public async run(mode: string, filters: RunFilters = {}, options: { dryRun?: boolean } = {}) {
         if (this.state !== 'idle') {
             return;
         }
+        this.filters = filters;
+        this.dryRun = options.dryRun === true;
         if (!isMode(mode)) {
             this.finish('stopped', `Unknown mode "${mode}".`);
             return;
@@ -232,6 +267,10 @@ export default class Profile {
             }
         } catch (error) {
             if (error instanceof UserStopped) {
+                if (this.dryRun) {
+                    this.finish('stopped', `Preview stopped early. ${this.previewSummary()}`);
+                    return;
+                }
                 const verb = this.mode === Mode.comments_edit ? 'edited' : 'deleted';
                 this.finish('stopped', this.summary(`Stopped. ${this.stats.completed} item(s) ${verb} before stopping.`));
                 return;
@@ -250,6 +289,10 @@ export default class Profile {
             throw error;
         }
 
+        if (this.dryRun) {
+            this.finish('finished', `Preview complete. ${this.previewSummary()}`);
+            return;
+        }
         this.finish('finished', this.summary(this.mode === Mode.comments_edit
             ? `All comments anonymized (${this.stats.completed} edited).`
             : `All ${this.mode} deleted! (${this.stats.completed} deleted)`));
@@ -275,8 +318,17 @@ export default class Profile {
         }
     }
 
+    private previewSummary(): string {
+        const verb = this.mode === Mode.comments_edit ? 'edited'
+            : this.mode === Mode.comments ? 'overwritten and deleted' : 'deleted';
+        return `${this.stats.completed} item(s) would be ${verb}, ${this.stats.kept} kept by your filters. Nothing was changed.`;
+    }
+
     private summary(headline: string): string {
         const parts = [headline];
+        if (this.stats.kept > 0) {
+            parts.push(`${this.stats.kept} item(s) kept by your filters.`);
+        }
         if (this.stats.deletedWithoutOverwrite > 0) {
             parts.push(`${this.stats.deletedWithoutOverwrite} comment(s) could not be overwritten first (archived or locked) and were deleted directly.`);
         }
@@ -288,11 +340,15 @@ export default class Profile {
 
     /**
      * Works through one sort order until every listed item has been handled.
-     * After processing a page it fetches the same page again: in delete modes
-     * the deleted items are gone and newer ones take their place, in edit mode
-     * the page comes back fully handled and we move on to the next page.
+     *
+     * In delete modes, after deleting anything on a page it fetches the same
+     * page again: the deleted items are gone and newer ones take their place.
+     * Edit mode and previews don't remove anything, so they move straight on
+     * to the next page. Items kept by the filters are marked handled without
+     * any request or delay.
      */
     private async processSort(sort: string) {
+        const removesItems = !this.dryRun && this.mode !== Mode.comments_edit;
         let after: string | null = null;
         let deletedSinceTop = false;
         while (true) {
@@ -303,24 +359,21 @@ export default class Profile {
 
             const pending = listing.children.filter((thing) =>
                 thing?.data?.name && !this.handled.has(thing.data.name));
-            if (pending.length === 0) {
-                if (listing.after && listing.after !== after) {
-                    after = listing.after;
-                    continue;
-                }
-                // End of this sort. If we were paging and deleted things on
-                // the way, the cursor may have pointed at a deleted item (Reddit
-                // then returns an empty page early), so read from the top once
-                // more. Each restart needs a new deletion, so this terminates.
-                if (deletedSinceTop) {
-                    after = null;
-                    continue;
-                }
-                return;
-            }
-
+            let processedAny = false;
             for (const thing of pending) {
+                const reason = keepReason(thing.data, this.filters, this.now());
+                if (this.dryRun) {
+                    this.recordPreview(thing.data, reason);
+                    this.handled.add(thing.data.name);
+                    continue;
+                }
+                if (reason) {
+                    this.recordKept(reason);
+                    this.handled.add(thing.data.name);
+                    continue;
+                }
                 await this.checkpoint();
+                processedAny = true;
                 if (await this.processThing(thing)) {
                     deletedSinceTop = true;
                 }
@@ -328,6 +381,47 @@ export default class Profile {
                 this.currentComment.action = 'Performing checks...';
                 await this.wait(ACTION_DELAY_MS);
             }
+
+            if (removesItems && processedAny) {
+                continue;
+            }
+            if (listing.after && listing.after !== after) {
+                after = listing.after;
+                continue;
+            }
+            // End of this sort. If we were paging and deleted things on the
+            // way, the cursor may have pointed at a deleted item (Reddit then
+            // returns an empty page early), so read from the top once more.
+            // Each restart needs a new deletion, so this terminates.
+            if (deletedSinceTop) {
+                after = null;
+                continue;
+            }
+            return;
+        }
+    }
+
+    private recordKept(reason: KeepReason) {
+        this.stats.kept++;
+        this.stats.keptByReason[reason]++;
+    }
+
+    private recordPreview(data: any, reason: KeepReason | null) {
+        const kind = this.mode === Mode.posts ? 'post' : 'comment';
+        this.previewItems.push({
+            kind,
+            id: data.name,
+            subreddit: data.subreddit,
+            permalink: data.permalink ? `https://www.reddit.com${data.permalink}` : '',
+            created_utc: data.created_utc,
+            score: data.score,
+            text: kind === 'comment' ? String(data.body ?? '') : String(data.title ?? ''),
+            keep: reason,
+        });
+        if (reason) {
+            this.recordKept(reason);
+        } else {
+            this.stats.completed++;
         }
     }
 

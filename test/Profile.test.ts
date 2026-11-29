@@ -331,3 +331,81 @@ describe('pause and stop', () => {
         expect(profile.state).toBe('finished');
     });
 });
+
+describe('filters', () => {
+    it('leaves items newer than the age limit untouched and deletes the rest', async () => {
+        const { reddit, profile, saved } = setup({ archivedEvery: 0 });
+        await profile.run('comments', { olderThanDays: 100 });
+
+        // Item i is i days old: 0..99 are newer than 100 days.
+        const recent = reddit.items.slice(0, 100);
+        const old = reddit.items.slice(100);
+        expect(recent.every((it) => it.edits === 0 && it.deletedAt === null)).toBe(true);
+        expect(old.every((it) => it.deletedAt !== null)).toBe(true);
+        expect(profile.stats).toMatchObject({ completed: 150, kept: 100 });
+        expect(profile.stats.keptByReason.too_recent).toBe(100);
+        // Kept items are never backed up, because they're never changed.
+        expect(saved.size).toBe(150);
+        expect(saved.has('t1_0')).toBe(false);
+        expect(profile.currentComment.action).toMatch(/100 item\(s\) kept by your filters/);
+    });
+
+    it('skips subreddits, high scores and the keep list', async () => {
+        const { reddit, profile } = setup({ count: 60, archivedEvery: 0 });
+        await profile.run('comments', { skipSubreddits: ['pics'], keepScoreAtLeast: 50, keepIds: ['t1_7'] });
+
+        const kept = reddit.items.filter((it) => it.deletedAt === null).map((it) => it.name);
+        const expected = reddit.items
+            .filter((it, i) => it.subreddit === 'Pics' || i >= 50 || i === 7)
+            .map((it) => it.name);
+        expect(kept).toEqual(expected);
+        expect(reddit.items.filter((it) => it.edits > 0 && it.deletedAt === null)).toEqual([]);
+    });
+
+    it('edits only matching comments in edit mode', async () => {
+        const { reddit, profile } = setup({ archivedEvery: 0 });
+        await profile.run('comments_edit', { onlySubreddits: ['pics'] });
+
+        expect(reddit.items.filter((it) => it.edits > 0).every((it) => it.subreddit === 'Pics')).toBe(true);
+        expect(reddit.items.filter((it) => it.subreddit === 'Pics').every((it) => it.edits === 1)).toBe(true);
+        expect(profile.stats.completed).toBe(25);
+    });
+});
+
+describe('preview (dry run)', () => {
+    it('reads everything, changes nothing, and reports what would happen', async () => {
+        const { reddit, profile, saveBackup } = setup({ archivedEvery: 0 });
+        await profile.run('comments', { olderThanDays: 100 }, { dryRun: true });
+
+        expect(reddit.counters.edits + reddit.counters.deleteAttempts).toBe(0);
+        expect(saveBackup).not.toHaveBeenCalled();
+        expect(profile.state).toBe('finished');
+        expect(profile.previewItems).toHaveLength(250);
+        expect(profile.previewItems.filter((it) => it.keep === null)).toHaveLength(150);
+        expect(profile.previewItems[0]).toMatchObject({ id: 't1_0', text: 'original comment 0', keep: 'too_recent' });
+        expect(profile.stats).toMatchObject({ completed: 150, kept: 100 });
+        expect(profile.currentComment.action).toMatch(/^Preview complete\. 150 item\(s\) would be overwritten and deleted, 100 kept.*Nothing was changed/);
+    });
+
+    it('pages forward instead of re-reading pages', async () => {
+        const { reddit, profile } = setup({ rateLimitEvery: 0 });
+        await profile.run('comments', {}, { dryRun: true });
+        // 250 items = 3 pages of 100, for each of the 16 sorts.
+        expect(reddit.counters.fetches).toBe(16 * 3);
+    });
+
+    it('can be stopped and reports what it saw so far', async () => {
+        const { reddit, profile } = setup({ rateLimitEvery: 0 });
+        let fetches = 0;
+        const getComments = reddit.api.getComments;
+        reddit.api.getComments = (user, query) => {
+            if (++fetches === 2) profile.stop();
+            return getComments(user, query);
+        };
+        await profile.run('comments', {}, { dryRun: true });
+
+        expect(profile.state).toBe('stopped');
+        expect(profile.previewItems).toHaveLength(200);
+        expect(profile.currentComment.action).toMatch(/^Preview stopped early\. 200 item\(s\)/);
+    });
+});

@@ -26,6 +26,38 @@
 
             <div class="column column-2">
                 <span class="current-action nuke-color">Starting soon...</span>
+                <form class="settings-panel" hidden novalidate>
+                    <h2 class="settings-title">What should Redust leave alone?</h2>
+                    <p class="settings-note">Everything is optional. Leave a field empty to not use it.</p>
+                    <fieldset class="settings-fields">
+                        <label class="field">
+                            <span class="field-label">Only change items older than (days)</span>
+                            <input type="number" min="0" step="1" name="olderThanDays" placeholder="Any age">
+                        </label>
+                        <label class="field">
+                            <span class="field-label">Keep items with a score of at least</span>
+                            <input type="number" step="1" name="keepScoreAtLeast" placeholder="No limit">
+                        </label>
+                        <label class="field field-wide">
+                            <span class="field-label">Only change items in these subreddits</span>
+                            <input type="text" name="onlySubreddits" placeholder="All subreddits. Example: pics, r/funny">
+                        </label>
+                        <label class="field field-wide">
+                            <span class="field-label">Never change items in these subreddits</span>
+                            <input type="text" name="skipSubreddits" placeholder="Example: AskHistorians">
+                        </label>
+                        <label class="field field-wide">
+                            <span class="field-label">Never change these (links or IDs, one per line)</span>
+                            <textarea name="keepIds" rows="3" placeholder="https://www.reddit.com/r/example/comments/abc123/title/def456/"></textarea>
+                        </label>
+                    </fieldset>
+                    <p class="settings-error" role="alert" hidden></p>
+                    <div class="controls">
+                        <button type="button" class="control-button preview-button">Preview</button>
+                        <button type="submit" class="control-button control-primary start-button">Start</button>
+                    </div>
+                    <p class="settings-note">Preview reads your history without changing anything and shows what would happen. It can take a while on large accounts; you can stop it at any time.</p>
+                </form>
                 <div class="run-panel" hidden>
                     <div class="controls">
                         <button type="button" class="control-button pause-button">Pause</button>
@@ -34,10 +66,17 @@
                     </div>
                     <div class="stats">
                         <div class="stat"><span class="stat-value stat-completed">0</span><span class="stat-label stat-completed-label">done</span></div>
-                        <div class="stat"><span class="stat-value stat-failed">0</span><span class="stat-label">failed</span></div>
+                        <div class="stat"><span class="stat-value stat-kept">0</span><span class="stat-label">kept by filters</span></div>
+                        <div class="stat stat-failed-box"><span class="stat-value stat-failed">0</span><span class="stat-label">failed</span></div>
                         <div class="stat stat-direct-box"><span class="stat-value stat-direct">0</span><span class="stat-label">deleted without overwrite</span></div>
                         <div class="stat"><span class="stat-value stat-elapsed">0:00</span><span class="stat-label">elapsed</span></div>
-                        <div class="stat"><span class="stat-value stat-average">&ndash;</span><span class="stat-label">per item</span></div>
+                        <div class="stat stat-average-box"><span class="stat-value stat-average">&ndash;</span><span class="stat-label">per item</span></div>
+                    </div>
+                    <div class="preview-panel" hidden>
+                        <h3 class="preview-title">Sample of what would change</h3>
+                        <p class="preview-kept" hidden></p>
+                        <ul class="preview-list"></ul>
+                        <button type="button" class="control-button preview-download">Download full preview list</button>
                     </div>
                     <p class="stats-note">Reddit doesn't say how many items you have, so there's no time-remaining estimate. The original of every item is saved in your browser before it's changed. A copy downloads when the run ends, and all backups stay under "Saved backups" in the extension popup until you delete them.</p>
                 </div>
