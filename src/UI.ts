@@ -146,7 +146,11 @@ export default class UI {
 
     private loadSavedForm(): Promise<FilterForm | undefined> {
         return new Promise((resolve) => {
-            chrome.storage.local.get(FILTER_FORM_KEY, (items) => resolve(items?.[FILTER_FORM_KEY]));
+            chrome.storage.local.get(FILTER_FORM_KEY, (items) => {
+                // Stored data is untyped; fillForm checks each field's type.
+                const saved = items?.[FILTER_FORM_KEY];
+                resolve(saved && typeof saved === 'object' ? saved as FilterForm : undefined);
+            });
         });
     }
 

@@ -2,7 +2,7 @@
   "name": "redust",
   "version": "1.0.1",
   "description": "Reddit History Remover",
-  "main": "./dist/index.ts",
+  "private": true,
   "scripts": {
     "dev": "webpack -w",
     "build": "webpack",
@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sr33/ares.git"
+    "url": "git+https://github.com/jerielbenavides/redust.git"
   },
   "keywords": [
     "redust",
@@ -20,24 +20,20 @@
     "reddit"
   ],
   "author": "jerielbenavides",
-  "license": "ISC",
+  "license": "GPL-3.0-only",
   "bugs": {
-    "url": "https://github.com/sr33/ares/issues"
+    "url": "https://github.com/jerielbenavides/redust/issues"
   },
-  "homepage": "https://github.com/sr33/ares#readme",
+  "homepage": "https://github.com/jerielbenavides/redust#readme",
   "devDependencies": {
-    "@types/chrome": "0.0.86",
+    "@types/chrome": "^0.3.9",
     "@types/node": "^22.20.7",
     "copy-webpack-plugin": "^11.0.0",
     "html-loader": "^5.1.0",
     "ts-loader": "^9.5.1",
     "typescript": "^5.0.0",
-    "vitest": "^5.1.2"
-  },
-  "dependencies": {
-    "axios": "^1.7.7",
-    "qs": "^6.7.0",
-    "webpack": "^5.96.1",
+    "vitest": "^5.1.2",
+    "webpack": "^5.113.0",
     "webpack-cli": "^5.1.4"
   }
 }

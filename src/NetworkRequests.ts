@@ -1,6 +1,3 @@
-// @ts-ignore
-import * as qs from 'qs';
-
 const BASE_URL = 'https://www.reddit.com/';
 
 export interface ApiResult {
@@ -73,14 +70,16 @@ function get(path: string): Promise<ApiResult> {
     return request(path, { method: 'GET', headers: { 'Accept': '*/*' } });
 }
 
-function post(path: string, data: any, uh: string): Promise<ApiResult> {
+type FormFields = Record<string, string>;
+
+function post(path: string, data: FormFields, uh: string): Promise<ApiResult> {
     return request(path, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'X-Modhash': uh,
         },
-        body: qs.stringify(data),
+        body: new URLSearchParams(data).toString(),
     });
 }
 
@@ -93,7 +92,7 @@ export const networkRequests = {
     getPosts: (username: string, queryString: string = ''): Promise<ApiResult> =>
         get(`user/${username}/submitted/.json${queryString}`),
 
-    editComment: (data: any, uh: string): Promise<ApiResult> => post('api/editusertext', data, uh),
+    editComment: (data: FormFields, uh: string): Promise<ApiResult> => post('api/editusertext', data, uh),
 
-    deleteRedditThing: (data: any, uh: string): Promise<ApiResult> => post('api/del', data, uh),
+    deleteRedditThing: (data: FormFields, uh: string): Promise<ApiResult> => post('api/del', data, uh),
 };
