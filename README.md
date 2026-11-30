@@ -36,3 +36,12 @@ Browser Extension that automates api requests to overwrite & delete comments, de
 1. click `[Load Temporary Add-on]`
 1. navigate to `/dist` and click select.
 
+
+## Release
+
+1. Bump `version` in `package.json` (copied into the manifest at build time; stores reject non-increasing versions).
+1. `npm run package` — typechecks, tests, builds and writes to `release/`:
+    - `redust-<version>.zip` — upload to the Chrome Web Store, Edge Add-ons and addons.mozilla.org.
+    - `redust-<version>-src.zip` — source archive of `HEAD` for the AMO source-code review (build with Node 22: `npm ci && npm run build`, output in `dist/`).
+
+Use `npm run dev` for a watch build with inline source maps.

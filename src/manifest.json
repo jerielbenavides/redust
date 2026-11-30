@@ -30,7 +30,11 @@
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "{f9ce4d9b-4b56-4eb7-9eac-27fb39b1e491}"
+      "id": "{f9ce4d9b-4b56-4eb7-9eac-27fb39b1e491}",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   }
 }

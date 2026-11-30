@@ -8,9 +8,10 @@ function modify(buffer) {
     return JSON.stringify(manifest, null, 2);
 }
 
-module.exports = {
-    mode: "production",
-    devtool: "inline-source-map",
+module.exports = (env, argv) => ({
+    mode: argv.mode || "production",
+    // Source maps only for local dev builds; store builds ship without them.
+    devtool: argv.mode === "development" ? "inline-source-map" : false,
     entry: {
         redust: path.join(__dirname, "src", "index.ts"),
         popup: path.join(__dirname, "src", "popup.ts"),
@@ -19,25 +20,16 @@ module.exports = {
     output: {
         path: path.join(__dirname, "dist"),
         filename: "[name].js",
+        clean: true,
     },
     resolve: {
-        extensions: [".tsx", ".ts", ".js", ".json", ".vue"],
-        alias: {
-            'vue': '@vue/runtime-dom'
-        }
+        extensions: [".tsx", ".ts", ".js", ".json"],
     },
     module: {
         rules: [
             {
                 test: /\.tsx?$/,
-                use: [
-                    {
-                        loader: 'ts-loader',
-                        options: {
-                            appendTsSuffixTo: [/\.vue$/]
-                        }
-                    }
-                ],
+                use: "ts-loader",
                 exclude: /node_modules/,
             },
         ],
@@ -59,4 +51,4 @@ module.exports = {
             ],
         }),
     ],
-};
+});

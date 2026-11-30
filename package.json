@@ -4,10 +4,11 @@
   "description": "Reddit History Remover",
   "private": true,
   "scripts": {
-    "dev": "webpack -w",
-    "build": "webpack",
+    "dev": "webpack -w --mode development",
+    "build": "webpack --mode production",
     "typecheck": "tsc --noEmit && tsc -p test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "package": "npm run typecheck && npm test && npm run build && mkdir -p release && rm -f release/redust-$npm_package_version.zip && cd dist && zip -qr ../release/redust-$npm_package_version.zip . && cd .. && git archive -o release/redust-$npm_package_version-src.zip HEAD && echo \"Packaged release/redust-$npm_package_version.zip (+ -src.zip for AMO)\""
   },
   "repository": {
     "type": "git",
