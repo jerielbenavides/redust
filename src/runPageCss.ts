@@ -43,6 +43,8 @@ html, body {
 #nrhApp ::selection { background: var(--rd-rule); color: var(--rd-ink); }
 #nrhApp [hidden] { display: none !important; }
 #nrhApp table, #nrhApp th, #nrhApp td { border: 0; margin: 0; background: none; }
+/* Reddit stripes table rows (black in dark mode); rows must never take the host background. */
+#nrhApp tr { background: transparent !important; border: 0; color: inherit; }
 #nrhApp button { box-shadow: none; text-transform: none; letter-spacing: normal; min-height: 0; }
 #nrhApp h1, #nrhApp h2, #nrhApp p, #nrhApp dl, #nrhApp dd, #nrhApp blockquote, #nrhApp fieldset { margin: 0; padding: 0; }
 #nrhApp :focus-visible { outline: 2px solid var(--rd-form); outline-offset: 2px; }
@@ -237,7 +239,7 @@ html, body {
 #nrhApp .rd-ledger th:nth-child(2) { width: 170px; }
 #nrhApp .rd-ledger th:nth-child(4) { width: 96px; }
 #nrhApp .rd-ledger th:nth-child(5) { width: 168px; }
-#nrhApp .rd-ledger td { padding: 10px 12px; border-bottom: 1px solid var(--rd-rule); vertical-align: middle; color: var(--rd-ink); }
+#nrhApp .rd-ledger td { padding: 10px 12px; border-bottom: 1px solid var(--rd-rule); vertical-align: middle; color: var(--rd-ink); background: var(--rd-paper); }
 #nrhApp .rd-no { font: 600 14px/1 var(--rd-narrow) !important; color: var(--rd-ink-2) !important; font-variant-numeric: tabular-nums; }
 #nrhApp .rd-sub { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #nrhApp .rd-txt { color: var(--rd-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
