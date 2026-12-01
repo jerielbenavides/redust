@@ -20,14 +20,42 @@ function parseNumberHeader(response: Response, name: string): number | undefined
 
 /**
  * Old-style Reddit endpoints (editusertext, del) can answer HTTP 200 with a
- * "you are doing that too much" error inside the body instead of a 429.
+ * rate-limit error inside the body instead of a 429.
+ *
+ * The body can't just be searched for "RATELIMIT": with renderstyle=html,
+ * a *successful* response is a list of jQuery commands that also hides the
+ * form's error spans, including ".error.RATELIMIT.field-ratelimit". Only a
+ * RATELIMIT error that is shown, or listed as an error, counts.
  */
-function looksRateLimited(data: any): boolean {
-    if (data === undefined) {
+export function looksRateLimited(data: any): boolean {
+    if (data === undefined || data === null || typeof data !== 'object' || data.success === true) {
         return false;
     }
+
+    // api_type=json style: {"json": {"errors": [["RATELIMIT", "message", "ratelimit"]]}}
+    const errors = data.json?.errors;
+    if (Array.isArray(errors) && errors.some((error: any) => Array.isArray(error) && error[0] === 'RATELIMIT')) {
+        return true;
+    }
+
+    // jQuery style: [from, to, "call", [".error.RATELIMIT.field-ratelimit"]]
+    // followed by [to, next, "attr", "show"] when the error is displayed.
+    const commands = data.jquery;
+    if (Array.isArray(commands)) {
+        for (let i = 0; i < commands.length - 1; i++) {
+            const [, , kind, args] = commands[i] ?? [];
+            const selector = Array.isArray(args) ? args[0] : undefined;
+            if (kind === 'call' && typeof selector === 'string' && selector.indexOf('.error.RATELIMIT') !== -1) {
+                const [, , nextKind, nextName] = commands[i + 1] ?? [];
+                if (nextKind === 'attr' && nextName === 'show') {
+                    return true;
+                }
+            }
+        }
+    }
+
     const text = JSON.stringify(data);
-    return text.indexOf('RATELIMIT') !== -1 || text.indexOf('doing that too much') !== -1;
+    return text.indexOf('doing that too much') !== -1 || text.indexOf('doing that a lot') !== -1;
 }
 
 async function request(path: string, init: RequestInit): Promise<ApiResult> {

@@ -544,7 +544,7 @@ export default class UI {
             show('afterBox', false);
             if (!item) return;
             this.setText('itemTitle', `${profile.isActive ? 'Item' : 'Last item ·'} ${pad4(profile.previewItems.length)}`);
-            this.setText('itemMeta', `r/${item.subreddit} · ${item.score} points`);
+            this.setText('itemMeta', `r/${item.subreddit} · ${plural(item.score, 'point')}`);
             this.setText('beforeLabel', 'Last item read');
             this.setText('before', item.text || '(no text)');
             return;
@@ -558,7 +558,7 @@ export default class UI {
             return;
         }
         this.setText('itemTitle', `${profile.isActive ? 'Item' : 'Last item ·'} ${pad4(profile.backup.length)}`);
-        this.setText('itemMeta', `r/${entry.subreddit} · ${entry.score} points`);
+        this.setText('itemMeta', `r/${entry.subreddit} · ${plural(entry.score, 'point')}`);
         if (entry.kind === 'post') {
             this.setText('beforeLabel', 'Post title · copied to backup');
             this.setText('before', entry.title || '(no title)');
