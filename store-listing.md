@@ -70,11 +70,35 @@ Redust 2.0 is a rebuild:
 
 ## Category and other fields
 
+- Privacy policy URL (all three stores): https://github.com/jerielbenavides/redust/blob/master/PRIVACY.md
+
 - Chrome category: Tools (Productivity also fits). AMO categories: Privacy & Security, Social & Communication.
 - Chrome privacy practices: single purpose is "Remove the user's own Reddit comments and posts." Data
   usage: collects nothing; tick none of the data types and certify the three disclosures.
-- Permission justifications (Chrome):
-  - `storage`, `unlimitedStorage`: keeps backups of the user's original comments and posts locally until the user deletes them.
-  - Host access to reddit.com: reads the user's own history and edits or deletes items through the user's logged-in session.
+- Permission justifications (Chrome): paste each block into its field.
+
+### Host permission (reddit.com)
+
+```
+Redust deletes and overwrites the user's own Reddit comments and posts, at the user's request. It has to run on reddit.com so that its requests use the session the user is already logged in with. Redust never sees or stores the user's password.
+The content script runs on one page only: www.reddit.com/redust/, which opens when the user starts a run from the extension's popup. It does not run on, read or change any other Reddit page.
+On that page it reads the user's own comment and post history, and edits or deletes only the items the user chose. It sends requests only to reddit.com and nothing to any other server.
+```
+
+### storage
+
+```
+Redust uses chrome.storage.local to save, on the user's own device:
+1. A backup of each of the user's Reddit comments and posts, saved before Redust edits or deletes it, so the user can download their originals afterwards from the "Saved backups" page.
+2. The user's filter settings (age, score, subreddits and links to keep), so they don't have to re-enter them.
+3. A one-time launch token, so the run page only opens when the user starts it from the extension's popup.
+Nothing in storage is sent anywhere. Backups stay until the user deletes them.
+```
+
+### unlimitedStorage
+
+```
+Backups can be larger than the default 10 MB storage limit. A long-time Reddit user can have thousands of comments and posts, and Redust saves the full original text of each one before changing it. Without unlimitedStorage, saving a backup could fail partway through a run, and the user would lose originals that had already been deleted from Reddit. The data stays on the user's device, and the user can delete it at any time from the "Saved backups" page.
+```
 - AMO reviewer notes: the build is bundled and minified by webpack; the source is in
   `redust-<version>-src.zip`. Build with Node 22: `npm ci && npm run build`, output in `dist/`.
