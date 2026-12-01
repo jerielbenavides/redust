@@ -5,6 +5,8 @@ import { plural } from "./plural";
 import { describeFilters, FilterForm, filtersFromForm, KEEP_REASON_LABELS, KeepReason, RunFilters } from "./filters";
 
 const FILTER_FORM_KEY = 'redustFilterForm';
+/** Whether to download a backup file when a real run ends. Off unless the user ticks it. */
+const DOWNLOAD_ON_FINISH_KEY = 'redustDownloadOnFinish';
 /** How many of the latest items the itemized record shows; all of them are in the backup. */
 const LEDGER_ROWS = 60;
 const FORM_FIELDS: (keyof FilterForm)[] = ['olderThanDays', 'keepScoreAtLeast', 'onlySubreddits', 'skipSubreddits', 'keepIds'];
@@ -118,6 +120,7 @@ export default class UI {
     private previewTitle: HTMLElement | null = null;
     private previewKept: HTMLElement | null = null;
     private previewDownload: HTMLButtonElement | null = null;
+    private downloadOnFinish: HTMLInputElement | null = null;
 
     private pauseButton: HTMLButtonElement | null = null;
     private stopButton: HTMLButtonElement | null = null;
@@ -178,6 +181,9 @@ export default class UI {
         this.loadSavedForm().then((form) => {
             if (form) this.fillForm(form);
         });
+        chrome.storage.local.get(DOWNLOAD_ON_FINISH_KEY, (items) => {
+            if (this.downloadOnFinish) this.downloadOnFinish.checked = items?.[DOWNLOAD_ON_FINISH_KEY] === true;
+        });
     }
 
     private formInput(name: keyof FilterForm): HTMLInputElement | HTMLTextAreaElement | null {
@@ -225,6 +231,7 @@ export default class UI {
         if (this.settingsFields) this.settingsFields.disabled = !enabled;
         if (this.previewButton) this.previewButton.disabled = !enabled;
         if (this.startButton) this.startButton.disabled = !enabled;
+        if (this.downloadOnFinish) this.downloadOnFinish.disabled = !enabled;
     }
 
     private async startPreview() {
@@ -263,6 +270,7 @@ export default class UI {
         if (!filters) return;
         if (!window.confirm(this.confirmMessage(this.mode, filters))) return;
 
+        const downloadAtEnd = this.downloadOnFinish?.checked === true;
         this.starting = true;
         this.setSettingsEnabled(false);
         const known = await knownOverwrites();
@@ -271,9 +279,9 @@ export default class UI {
         if (this.previewPanel) this.previewPanel.hidden = true;
         this.profile = newProfile(known);
         // Every entry is already saved in extension storage before its item is
-        // changed; this download is just a convenience copy.
+        // changed; this download is an optional convenience copy.
         this.profile.onDone = () => {
-            if (this.profile.backup.length > 0) {
+            if (downloadAtEnd && this.profile.backup.length > 0) {
                 this.downloadBackup();
             }
             this.updateUI();
@@ -402,6 +410,10 @@ export default class UI {
         this.previewTitle = appElement.querySelector('.preview-title');
         this.previewKept = appElement.querySelector('.preview-kept');
         this.previewDownload = appElement.querySelector('.preview-download');
+        this.downloadOnFinish = appElement.querySelector('.download-on-finish');
+        this.downloadOnFinish?.addEventListener('change', () => {
+            chrome.storage.local.set({ [DOWNLOAD_ON_FINISH_KEY]: this.downloadOnFinish?.checked === true });
+        });
         this.previewButton?.addEventListener('click', () => this.startPreview());
         this.settingsForm?.addEventListener('submit', (event) => {
             event.preventDefault();

@@ -28,7 +28,7 @@ Runs entirely in the user's browser against their own session. Nothing is upload
 - Entry is the toolbar popup. The user picks a mode: edit all comments, overwrite and delete all comments, or delete all posts. The popup also opens Saved backups.
 - The run page is injected into a reddit.com URL and opened only from the popup, using a one-time launch token; links to it from anywhere else are ignored.
 - A run is long. Reddit rate limits force about one action every 7 seconds, and Reddit doesn't report item counts, so there is no time-remaining estimate. Users leave the tab open, pause, stop, and come back.
-- Backups stay in extension storage until the user deletes them and download as files.
+- Backups stay in extension storage until the user deletes them and download as files. A file downloads when a run ends only if the user ticks that option (off by default, remembered).
 
 ## Capabilities and Constraints
 

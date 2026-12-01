@@ -218,6 +218,26 @@ html, body {
     padding: 14px 16px 16px;
     border-top: 1px solid var(--rd-rule);
 }
+#nrhApp .rd-check {
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+    font: 400 14.5px/1.4 var(--rd-sans);
+    color: var(--rd-ink);
+    cursor: pointer;
+}
+#nrhApp .rd-check input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    flex: none;
+    accent-color: var(--rd-ink);
+    cursor: pointer;
+}
+#nrhApp .rd-check input:focus-visible { outline: 2px solid var(--rd-form); outline-offset: 2px; }
+#nrhApp .rd-check:has(input:disabled) { opacity: .6; cursor: default; }
 #nrhApp .rd-form-foot p { flex: 1 1 320px; font-size: 13.5px; color: var(--rd-ink-2); margin-left: 8px !important; }
 
 #nrhApp .rd-ledger-scroll { max-height: calc(100vh - 290px); min-height: 220px; overflow: auto; }
