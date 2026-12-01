@@ -4,92 +4,48 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Redust backups</title>
+    <link rel="stylesheet" href="/static_resources/redust.css">
     <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background: linear-gradient(135deg, #1e3a5f, #161b29);
-            color: #f1f1f1;
-            font-family: 'Roboto', Arial, sans-serif;
-        }
-
-        main {
-            max-width: 760px;
-            margin: 0 auto;
-            padding: 2rem 16px;
-        }
-
-        h1 {
-            color: #ff6b6b;
-            margin: 0 0 0.5rem;
-        }
-
-        .intro {
-            color: #b2bec3;
-            margin: 0 0 2rem;
-            line-height: 1.5;
-        }
+        main { max-width: 920px; margin: 0 auto; padding: 26px 40px 48px; }
+        .intro { max-width: 68ch; margin: 18px 0 22px; color: var(--rd-ink-2); line-height: 1.55; }
 
         .run {
-            display: flex;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: 150px minmax(0, 1fr) auto;
             align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-            background: rgba(44, 62, 80, 0.8);
-            border-radius: 12px;
-            padding: 1rem 1.25rem;
-            margin-bottom: 1rem;
+            gap: 6px 18px;
+            padding: 14px;
+            border-bottom: 1px solid var(--rd-rule);
         }
+        .run:last-child { border-bottom: 0; }
+        .run-serial { font: 600 14px/1.3 var(--rd-narrow); letter-spacing: .08em; text-transform: uppercase; color: var(--rd-form); font-variant-numeric: tabular-nums; }
+        .run-title { font: 600 16px/1.35 var(--rd-sans); }
+        .run-detail { font-size: 14px; color: var(--rd-ink-2); margin-top: 2px; }
+        .run-actions { display: flex; gap: 8px; }
 
-        .run-title {
-            font-weight: 700;
-            color: #c7ecee;
-        }
+        .empty, .error { padding: 32px 16px; text-align: center; color: var(--rd-ink-2); }
+        .error { margin: 14px; padding: 12px 14px; text-align: left; background: var(--rd-red-l); border: 1px solid #EBB4AE; color: #9E2620; }
 
-        .run-detail {
-            color: #b2bec3;
-            font-size: 0.9rem;
-            margin-top: 0.25rem;
-        }
-
-        .run-actions {
-            display: flex;
-            gap: 0.5rem;
-        }
-
-        button {
-            background: #2c3e50;
-            color: #f1f1f1;
-            border: 1px solid #ff6b6b;
-            border-radius: 8px;
-            padding: 0.5rem 1rem;
-            font: inherit;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #3d566e;
-        }
-
-        button.danger {
-            border-color: #b2bec3;
-            color: #b2bec3;
-        }
-
-        .empty, .error {
-            color: #b2bec3;
+        @media (max-width: 720px) {
+            main { padding: 20px 16px 32px; }
+            .run { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
 <main>
-    <h1>Saved backups</h1>
+    <header class="rd-top">
+        <div class="rd-brand"><img class="rd-mascot" src="/static_resources/icons/mascot.png" alt="" width="44" height="37">redust</div>
+        <h1 class="rd-title">Saved backups</h1>
+    </header>
     <p class="intro">
         Before Redust edits or deletes anything, it saves the original here, in your browser's extension storage.
         Nothing is uploaded anywhere. Backups stay until you delete them.
     </p>
-    <div id="runs"><p class="empty">Loading...</p></div>
+    <section class="rd-panel">
+        <h2 class="rd-band">Register of runs<span class="rd-aside" id="runs-count"></span></h2>
+        <div id="runs"><p class="empty">Loading…</p></div>
+    </section>
 </main>
 <script src="/backups.js"></script>
 </body>

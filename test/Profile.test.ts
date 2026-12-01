@@ -48,7 +48,7 @@ describe('overwrite & delete comments', () => {
         expect(profile.state).toBe('finished');
         expect(profile.sortIndex).toBe(profile.sort.length);
         expect(profile.stats).toMatchObject({ completed: 250, failed: 0, deletedWithoutOverwrite: archived.length });
-        expect(profile.currentComment.action).toMatch(/^All comments deleted! \(250 deleted\)/);
+        expect(profile.currentComment.action).toMatch(/^Done\. 250 comments overwritten and deleted\./);
     });
 });
 
@@ -219,7 +219,7 @@ describe('pause and stop', () => {
         expect(profile.state).toBe('stopped');
         expect(reddit.counters.deletes).toBe(5);
         expect(onDone).toHaveBeenCalledTimes(1);
-        expect(profile.currentComment.action).toMatch(/^Stopped\. 5 item\(s\) deleted/);
+        expect(profile.currentComment.action).toMatch(/^Stopped\. 5 items deleted/);
     });
 
     it('still deletes a comment when Stop is pressed between its edit and delete', async () => {
@@ -349,7 +349,7 @@ describe('filters', () => {
         // Kept items are never backed up, because they're never changed.
         expect(saved.size).toBe(150);
         expect(saved.has('t1_0')).toBe(false);
-        expect(profile.currentComment.action).toMatch(/100 item\(s\) kept by your filters/);
+        expect(profile.currentComment.action).toMatch(/100 items kept by your filters/);
     });
 
     it('skips subreddits, high scores and the keep list', async () => {
@@ -386,7 +386,7 @@ describe('preview (dry run)', () => {
         expect(profile.previewItems.filter((it) => it.keep === null)).toHaveLength(150);
         expect(profile.previewItems[0]).toMatchObject({ id: 't1_0', text: 'original comment 0', keep: 'too_recent' });
         expect(profile.stats).toMatchObject({ completed: 150, kept: 100 });
-        expect(profile.currentComment.action).toMatch(/^Preview complete\. 150 item\(s\) would be overwritten and deleted, 100 kept.*Nothing was changed/);
+        expect(profile.currentComment.action).toMatch(/^Preview complete\. 150 items would be overwritten and deleted, 100 kept.*Nothing was changed/);
     });
 
     it('pages forward instead of re-reading pages', async () => {
@@ -409,7 +409,7 @@ describe('preview (dry run)', () => {
 
         expect(profile.state).toBe('stopped');
         expect(profile.previewItems).toHaveLength(200);
-        expect(profile.currentComment.action).toMatch(/^Preview stopped early\. 200 item\(s\)/);
+        expect(profile.currentComment.action).toMatch(/^Preview stopped early\. 200 items/);
     });
 });
 
@@ -478,7 +478,7 @@ describe('already anonymized comments', () => {
         expect(reddit.counters.edits).toBe(17);
         expect(profile.stats.keptByReason.already_anonymized).toBe(3);
         expect(saved.has('t1_2')).toBe(false);
-        expect(profile.currentComment.action).toMatch(/3 comment\(s\) were already anonymized/);
+        expect(profile.currentComment.action).toMatch(/3 comments were already anonymized/);
     });
 
     it('delete mode deletes them without overwriting again, and flags the backup', async () => {

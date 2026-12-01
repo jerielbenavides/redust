@@ -3,6 +3,7 @@ import { buildBackupFile, BackupRunMeta } from './backupStore';
 import { keepReason, KeepReason, RunFilters } from './filters';
 import { isAlreadyAnonymized } from './marker';
 import * as utils from './utils.js';
+import { plural } from './plural';
 
 export enum Mode {
     posts = 'posts',
@@ -141,6 +142,8 @@ export default class Profile {
     /** Called once when the run ends, whether it finished or stopped. */
     onDone?: () => void;
     sortIndex: number = 0;
+    private waitStartedAt?: number;
+    private waitMs = 0;
     sort = [
         '?sort=new',
         '?sort=hot',
@@ -213,6 +216,21 @@ export default class Profile {
         const end = this.stats.finishedAt ?? this.now();
         const pausedNow = this.pauseStartedAt !== undefined ? this.now() - this.pauseStartedAt : 0;
         return Math.max(0, end - this.stats.startedAt - this.stats.pausedMs - pausedNow);
+    }
+
+    /**
+     * While Redust is waiting (between actions, or for Reddit's rate limit):
+     * how long is left and how much of the wait has passed, for a progress bar.
+     */
+    public waitProgress(): { remainingMs: number; fraction: number } | undefined {
+        if (this.waitStartedAt === undefined || this.waitMs <= 0 || !this.isActive) {
+            return undefined;
+        }
+        const elapsed = this.now() - this.waitStartedAt;
+        return {
+            remainingMs: Math.max(0, this.waitMs - elapsed),
+            fraction: Math.min(1, Math.max(0, elapsed / this.waitMs)),
+        };
     }
 
     /** Pauses before the next item or listing fetch. */
@@ -289,7 +307,7 @@ export default class Profile {
                     return;
                 }
                 const verb = this.mode === Mode.comments_edit ? 'edited' : 'deleted';
-                this.finish('stopped', this.summary(`Stopped. ${this.stats.completed} item(s) ${verb} before stopping.`));
+                this.finish('stopped', this.summary(`Stopped. ${plural(this.stats.completed, 'item')} ${verb} before stopping.`));
                 return;
             }
             if (error instanceof RunStopped) {
@@ -311,8 +329,10 @@ export default class Profile {
             return;
         }
         this.finish('finished', this.summary(this.mode === Mode.comments_edit
-            ? `All comments anonymized (${this.stats.completed} edited).`
-            : `All ${this.mode} deleted! (${this.stats.completed} deleted)`));
+            ? `Done. ${plural(this.stats.completed, 'comment')} overwritten.`
+            : this.mode === Mode.comments
+                ? `Done. ${plural(this.stats.completed, 'comment')} overwritten and deleted.`
+                : `Done. ${plural(this.stats.completed, 'post')} deleted.`));
     }
 
     /** Everything needed to recover the original content of processed items. */
@@ -340,7 +360,7 @@ export default class Profile {
             : this.mode === Mode.comments ? 'overwritten and deleted' : 'deleted';
         const skipped = this.stats.keptByReason.already_anonymized;
         const kept = this.stats.kept - skipped;
-        return `${this.stats.completed} item(s) would be ${verb}, ${kept} kept by your filters`
+        return `${plural(this.stats.completed, 'item')} would be ${verb}, ${kept} kept by your filters`
             + (skipped > 0 ? `, ${skipped} already anonymized` : '')
             + '. Nothing was changed.';
     }
@@ -349,16 +369,16 @@ export default class Profile {
         const parts = [headline];
         const skipped = this.stats.keptByReason.already_anonymized;
         if (this.stats.kept - skipped > 0) {
-            parts.push(`${this.stats.kept - skipped} item(s) kept by your filters.`);
+            parts.push(`${plural(this.stats.kept - skipped, 'item')} kept by your filters.`);
         }
         if (skipped > 0) {
-            parts.push(`${skipped} comment(s) were already anonymized and left as they are.`);
+            parts.push(`${plural(skipped, 'comment')} ${skipped === 1 ? 'was' : 'were'} already anonymized and left as ${skipped === 1 ? 'it is' : 'they are'}.`);
         }
         if (this.stats.deletedWithoutOverwrite > 0) {
-            parts.push(`${this.stats.deletedWithoutOverwrite} comment(s) could not be overwritten first (archived or locked) and were deleted directly.`);
+            parts.push(`${plural(this.stats.deletedWithoutOverwrite, 'comment')} could not be overwritten first (archived or locked) and ${this.stats.deletedWithoutOverwrite === 1 ? 'was' : 'were'} deleted directly.`);
         }
         if (this.stats.failed > 0) {
-            parts.push(`${this.stats.failed} item(s) could not be processed; see the browser console for details.`);
+            parts.push(`${plural(this.stats.failed, 'item')} could not be processed; see the browser console for details.`);
         }
         return parts.join(' ');
     }
@@ -408,7 +428,7 @@ export default class Profile {
                     deletedSinceTop = true;
                 }
                 this.handled.add(thing.data.name);
-                this.currentComment.action = 'Performing checks...';
+                this.currentComment.action = 'Waiting before the next action…';
                 await this.wait(ACTION_DELAY_MS);
             }
 
@@ -463,7 +483,7 @@ export default class Profile {
         const query = `${sort}&limit=${PAGE_SIZE}${after ? `&after=${after}` : ''}`;
         const kind = this.mode === Mode.posts ? 'posts' : 'comments';
         const what = `fetch your ${kind}`;
-        this.setStatus(`Fetching ${kind} (${this.getHumanizedSort(sort).trim()})...`);
+        this.setStatus(`Reading your ${kind} (${this.getHumanizedSort(sort).trim()})…`);
         await this.wait(ACTION_DELAY_MS);
         await this.checkpoint();
         const result = await this.call(what, () => this.mode === Mode.posts
@@ -485,7 +505,7 @@ export default class Profile {
         if (this.mode === Mode.posts) {
             const post = new Post(thing, this.api);
             const entry = await this.addToBackup('post', thing.data);
-            this.setStatus(`Deleting Post titled ${post.title}\nposted to the subreddit: ${post.subreddit}`);
+            this.setStatus('Deleting this post…');
             const deleted = await this.call('delete a post', () => post.delete(this.modhash));
             if (!deleted.ok) {
                 await this.setOutcome(entry, 'failed');
@@ -500,11 +520,11 @@ export default class Profile {
         const comment = new Comment(thing, this.api);
         const entry = await this.addToBackup('comment', thing.data, alreadyAnonymized);
         if (alreadyAnonymized) {
-            this.currentComment = { action: 'Already anonymized. Deleting Comment...', comment };
+            this.currentComment = { action: 'Already overwritten in an earlier run. Deleting it…', comment };
             return this.deleteComment(comment, entry, true);
         }
 
-        this.currentComment = { action: 'Editing Comment...', comment };
+        this.currentComment = { action: 'Overwriting this comment…', comment };
         const edit = await this.call('edit a comment', () => comment.editComment(this.modhash));
         // Temporary failures were already retried (or stopped the run), so a
         // failure here is one Reddit gave a definite answer for, such as an
@@ -530,7 +550,7 @@ export default class Profile {
             // From here until the delete completes, Stop must not interrupt.
             this.mustFinishItem = true;
             await this.setOutcome(entry, 'edited');
-            this.currentComment.action = 'Deleting Comment...';
+            this.currentComment.action = 'Deleting this comment…';
         } else {
             this.currentComment.action = 'Could not overwrite this comment (it may be archived or locked). Deleting it anyway...';
         }
@@ -672,12 +692,15 @@ export default class Profile {
         if (this.stopRequested && !this.mustFinishItem) {
             return Promise.resolve();
         }
+        this.waitStartedAt = this.now();
+        this.waitMs = ms;
         return new Promise((resolve) => {
             let done = false;
             const finish = () => {
                 if (!done) {
                     done = true;
                     this.cancelWait = undefined;
+                    this.waitStartedAt = undefined;
                     resolve();
                 }
             };

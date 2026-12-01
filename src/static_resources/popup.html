@@ -1,106 +1,71 @@
+<!doctype html>
 <html lang="en">
 <head>
+    <meta charset="utf-8">
+    <title>Redust</title>
+    <link rel="stylesheet" href="/static_resources/redust.css">
     <style>
-        body {
-            min-width: 280px;
-            min-height: 180px;
-            color: #4b6584;
-            background: linear-gradient(135deg, #141e30, #243b55);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
+        body { width: 360px; padding: 16px 16px 18px; }
+        .rd-top { padding-bottom: 10px; }
+        h1 { font: 800 19px/1.2 var(--rd-sans); letter-spacing: -.01em; margin-top: 14px; }
+        .note { margin-top: 4px; font-size: 13.5px; color: var(--rd-ink-2); }
+
+        .modes { display: flex; flex-direction: column; margin: 14px 0; border: 1.5px solid var(--rd-form); }
+        .mode {
+            display: grid;
+            grid-template-columns: 1fr auto;
             align-items: center;
-            font-family: Arial, sans-serif;
-            padding: 20px;
-            box-sizing: border-box;
-            margin: 0;
-        }
-
-        h1 {
-            color: #fa8231;
-            font-size: 1.3rem;
-            text-align: center;
-            margin: 0;
-            text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.2);
-        }
-
-        .note {
-            font-size: 0.9rem;
-            color: #b2bec3;
-            margin: 0.5rem 0 1rem;
-            text-align: center;
-        }
-
-        .button-container {
+            gap: 4px 12px;
             width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-            padding: 0 10px;
-        }
-
-        .button {
-            background: linear-gradient(90deg, #fae1d1, #f8b894);
-            color: #333;
-            border: none;
-            border-radius: 6px;
-            padding: 0.6em;
-            font-size: 0.9rem;
-            text-decoration: none;
-            text-align: center;
-            display: block;
-            width: 100%;
-            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
-            transition: all 0.3s ease;
+            padding: 12px 14px;
+            border: 0;
+            border-bottom: 1px solid var(--rd-rule);
+            background: var(--rd-paper);
+            color: var(--rd-ink);
+            font: inherit;
+            text-align: left;
             cursor: pointer;
-            font-family: inherit;
+            transition: background-color .15s var(--rd-ease);
         }
+        .mode:last-child { border-bottom: 0; }
+        .mode:hover:not(:disabled) { background: var(--rd-form-l); }
+        .mode:disabled { cursor: progress; opacity: .55; }
+        .mode:focus-visible { outline-offset: -3px; }
+        .mode-name { font: 600 15px/1.3 var(--rd-sans); }
+        .mode-desc { grid-column: 1; font-size: 13px; line-height: 1.4; color: var(--rd-ink-2); }
+        .mode .rd-stamp { grid-column: 2; grid-row: 1 / span 2; }
 
-        .button:hover {
-            background: #fa8231;
-            color: white;
-            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
-            transform: translateY(-2px);
-        }
-
-        .button-secondary {
-            background: transparent;
-            color: #f8b894;
-            border: 1px solid #f8b894;
-            box-shadow: none;
-        }
-
-        .button:disabled {
-            opacity: 0.6;
-            cursor: default;
-            transform: none;
-        }
-
-        .button:focus {
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(250, 130, 49, 0.4);
-        }
+        .backups { width: 100%; }
     </style>
 </head>
 
 <body>
-<h1>Redust</h1>
-<p class="note">Make sure you're logged into Reddit for full access.</p>
+<header class="rd-top">
+    <div class="rd-brand"><img class="rd-mascot" src="/static_resources/icons/mascot.png" alt="" width="44" height="37">redust</div>
+</header>
 
-<div class="button-container">
-    <button class="button" type="button" data-mode="comments_edit">
-        Edit All My Comments
+<h1>What should Redust remove?</h1>
+<p class="note">Log in to reddit.com first. On the next page you choose what to keep, and nothing changes until you press Start.</p>
+
+<div class="modes">
+    <button class="mode" type="button" data-mode="comments_edit">
+        <span class="mode-name">Edit all my comments</span>
+        <span class="mode-desc">Replaces each comment's text with a random phrase. The comments stay up.</span>
+        <span class="rd-stamp" data-tone="ink">Overwritten</span>
     </button>
-    <button class="button" type="button" data-mode="comments">
-        Overwrite & Delete All My Comments
+    <button class="mode" type="button" data-mode="comments">
+        <span class="mode-name">Overwrite &amp; delete all my comments</span>
+        <span class="mode-desc">Overwrites each comment first, then deletes it.</span>
+        <span class="rd-stamp" data-tone="red">Destroyed</span>
     </button>
-    <button class="button" type="button" data-mode="posts">
-        Delete All My Posts
-    </button>
-    <button class="button button-secondary" type="button" id="open-backups">
-        Saved backups
+    <button class="mode" type="button" data-mode="posts">
+        <span class="mode-name">Delete all my posts</span>
+        <span class="mode-desc">Deletes every post you've submitted.</span>
+        <span class="rd-stamp" data-tone="red">Destroyed</span>
     </button>
 </div>
+
+<button class="rd-btn backups" type="button" id="open-backups">Saved backups</button>
 <script src="/popup.js"></script>
 </body>
 </html>

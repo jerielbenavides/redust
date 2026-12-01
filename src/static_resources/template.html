@@ -1,91 +1,109 @@
-<div id="nrhApp">
-    <div id="redust_ui">
-        <h1 class="text-center nuke-color m-b-lg">Redust</h1>
-
-        <div class="content-container">
-            <div class="column column-1">
-                <ul class="info-list">
-                    <li class="info-item">
-                        <span class="info-label nuke-color">Loading Username</span>
-                        <span class="profile-username">Loading...</span>
-                    </li>
-                    <li class="info-item">
-                        <span class="info-label nuke-color">Action:</span>
-                        <span class="profile-action">
-                            Please wait
-                        </span>
-                    </li>
-                </ul>
-                <ul class="progress-list">
-                    <li v-for="(s, i) in profile.sort" :key="s"
-                        :class="['progress-item', (profile.sortIndex>=i) ? 'nuke-color' : 'disabled-text']">
-                        Loading...
-                    </li>
-                </ul>
+<div id="nrhApp" data-phase="idle">
+    <div class="rd-sheet">
+        <header class="rd-top">
+            <div class="rd-brand"><canvas class="rd-mascot" width="112" height="92" aria-hidden="true"></canvas>redust</div>
+            <h1 class="rd-title">Certificate of destruction</h1>
+            <p class="rd-serial"></p>
+            <span class="rd-stamp rd-status">Draft</span>
+            <div class="rd-controls rd-run-only">
+                <button type="button" class="rd-btn pause-button">Pause</button>
+                <button type="button" class="rd-btn stop-button">Stop</button>
+                <button type="button" class="rd-btn rd-btn-primary backup-button" disabled>Download backup</button>
             </div>
+        </header>
 
-            <div class="column column-2">
-                <span class="current-action nuke-color">Starting soon...</span>
-                <form class="settings-panel" hidden novalidate>
-                    <h2 class="settings-title">What should Redust leave alone?</h2>
-                    <p class="settings-note">Everything is optional. Leave a field empty to not use it.</p>
+        <dl class="rd-fields">
+            <div class="rd-field"><dt><i>1</i>Account</dt><dd class="profile-username">Loading…</dd></div>
+            <div class="rd-field"><dt><i>2</i>Method</dt><dd class="profile-action">–</dd></div>
+            <div class="rd-field rd-field-wide"><dt><i>3</i>Leave alone</dt><dd class="field-filters">Nothing yet</dd></div>
+            <div class="rd-field"><dt><i>4</i>Started</dt><dd class="field-started">Not started</dd></div>
+            <div class="rd-field"><dt><i>5</i>Pass</dt><dd class="field-pass">–</dd></div>
+        </dl>
+
+        <div class="rd-grid">
+            <div class="rd-main">
+                <form class="rd-panel settings-panel" hidden novalidate>
+                    <h2 class="rd-band">What should Redust leave alone?<span class="rd-aside">Every field is optional</span></h2>
                     <fieldset class="settings-fields">
-                        <label class="field">
-                            <span class="field-label">Only change items older than (days)</span>
+                        <label class="rd-input">
+                            <span>Only change items older than (days)</span>
                             <input type="number" min="0" step="1" name="olderThanDays" placeholder="Any age">
                         </label>
-                        <label class="field">
-                            <span class="field-label">Keep items with a score of at least</span>
+                        <label class="rd-input">
+                            <span>Keep items with a score of at least</span>
                             <input type="number" step="1" name="keepScoreAtLeast" placeholder="No limit">
                         </label>
-                        <label class="field field-wide">
-                            <span class="field-label">Only change items in these subreddits</span>
+                        <label class="rd-input rd-input-wide">
+                            <span>Only change items in these subreddits</span>
                             <input type="text" name="onlySubreddits" placeholder="All subreddits. Example: pics, r/funny">
                         </label>
-                        <label class="field field-wide">
-                            <span class="field-label">Never change items in these subreddits</span>
+                        <label class="rd-input rd-input-wide">
+                            <span>Never change items in these subreddits</span>
                             <input type="text" name="skipSubreddits" placeholder="Example: AskHistorians">
                         </label>
-                        <label class="field field-wide">
-                            <span class="field-label">Never change these (links or IDs, one per line)</span>
+                        <label class="rd-input rd-input-wide">
+                            <span>Never change these (links or IDs, one per line)</span>
                             <textarea name="keepIds" rows="3" placeholder="https://www.reddit.com/r/example/comments/abc123/title/def456/"></textarea>
                         </label>
                     </fieldset>
-                    <p class="settings-error" role="alert" hidden></p>
-                    <div class="controls">
-                        <button type="button" class="control-button preview-button">Preview</button>
-                        <button type="submit" class="control-button control-primary start-button">Start</button>
+                    <p class="rd-error settings-error" role="alert" hidden></p>
+                    <div class="rd-form-foot">
+                        <button type="button" class="rd-btn preview-button">Preview</button>
+                        <button type="submit" class="rd-btn rd-btn-primary start-button">Start</button>
+                        <p>Preview reads your history without changing anything and lists what would happen. It can take a while on large accounts; you can stop it at any time.</p>
                     </div>
-                    <p class="settings-note">Preview reads your history without changing anything and shows what would happen. It can take a while on large accounts; you can stop it at any time.</p>
                 </form>
-                <div class="run-panel" hidden>
-                    <div class="controls">
-                        <button type="button" class="control-button pause-button">Pause</button>
-                        <button type="button" class="control-button stop-button">Stop</button>
-                        <button type="button" class="control-button backup-button" disabled>Download backup</button>
+
+                <section class="rd-panel rd-ledger rd-run-only">
+                    <h2 class="rd-band"><span class="ledger-title">Itemized record</span><span class="rd-aside ledger-count">Latest first</span></h2>
+                    <div class="rd-ledger-scroll">
+                        <table>
+                            <thead><tr><th>Item</th><th>Subreddit</th><th class="ledger-text-head">Original text</th><th>Posted</th><th>Disposition</th></tr></thead>
+                            <tbody class="ledger-body"></tbody>
+                        </table>
+                        <p class="rd-empty ledger-empty">No items yet. Each one is listed here as soon as Redust reaches it.</p>
                     </div>
-                    <div class="stats">
-                        <div class="stat"><span class="stat-value stat-completed">0</span><span class="stat-label stat-completed-label">done</span></div>
-                        <div class="stat"><span class="stat-value stat-kept">0</span><span class="stat-label">kept or skipped</span></div>
-                        <div class="stat stat-failed-box"><span class="stat-value stat-failed">0</span><span class="stat-label">failed</span></div>
-                        <div class="stat stat-direct-box"><span class="stat-value stat-direct">0</span><span class="stat-label">deleted without overwrite</span></div>
-                        <div class="stat"><span class="stat-value stat-elapsed">0:00</span><span class="stat-label">elapsed</span></div>
-                        <div class="stat stat-average-box"><span class="stat-value stat-average">&ndash;</span><span class="stat-label">per item</span></div>
-                    </div>
-                    <div class="preview-panel" hidden>
-                        <h3 class="preview-title">Sample of what would change</h3>
-                        <p class="preview-kept" hidden></p>
-                        <ul class="preview-list"></ul>
-                        <button type="button" class="control-button preview-download">Download full preview list</button>
-                    </div>
-                    <p class="stats-note">Reddit doesn't say how many items you have, so there's no time-remaining estimate. The original of every item is saved in your browser before it's changed. A copy downloads when the run ends, and all backups stay under "Saved backups" in the extension popup until you delete them.</p>
-                </div>
-                <div class="comment-box">
-                    <blockquote class="comment-body">This is where your reddit comments go! They will be edited and/or deleted</blockquote>
-                    <span class="to-text">to</span>
-                    <blockquote class="comment-edited-text">This is where the updated comment goes! The extension performs an action every 7 seconds to avoid reddit's limits.</blockquote>
-                </div>
+                </section>
             </div>
+
+            <aside class="rd-side">
+                <section class="rd-panel rd-item">
+                    <h2 class="rd-band"><span class="item-title">Current item</span><span class="rd-aside item-meta"></span></h2>
+                    <div class="rd-item-body">
+                        <p class="rd-action current-action" aria-live="polite">Loading…</p>
+                        <div class="rd-wait" hidden><span class="rd-track"><i></i></span><span class="wait-label"></span></div>
+                        <div class="rd-box rd-box-before" hidden>
+                            <span class="rd-label item-before-label">Original · copied to backup</span>
+                            <blockquote class="comment-body"></blockquote>
+                        </div>
+                        <div class="rd-box rd-box-after" hidden>
+                            <span class="rd-label">Overwritten with</span>
+                            <blockquote class="comment-edited-text"></blockquote>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="rd-panel rd-totals rd-run-only">
+                    <h2 class="rd-band">Totals to date<span class="rd-aside"><span class="stat-elapsed">0:00</span> elapsed</span></h2>
+                    <table>
+                        <tr><td class="stat-completed-label">Destroyed</td><td class="stat-completed">0</td></tr>
+                        <tr><td>Kept by your rules</td><td class="stat-kept">0</td></tr>
+                        <tr class="stat-direct-box"><td>Deleted without overwrite</td><td class="stat-direct">0</td></tr>
+                        <tr class="stat-failed-box"><td>Failed</td><td class="stat-failed">0</td></tr>
+                        <tr class="stat-average-box"><td>Average per item</td><td class="stat-average">–</td></tr>
+                    </table>
+                </section>
+
+                <section class="rd-panel preview-panel" hidden>
+                    <h2 class="rd-band preview-title">What would change</h2>
+                    <div class="rd-preview-body">
+                        <p class="preview-kept" hidden></p>
+                        <button type="button" class="rd-btn preview-download">Download full preview list</button>
+                    </div>
+                </section>
+
+                <p class="rd-note">Every original is saved in your browser before it changes, and nothing is uploaded anywhere. A copy downloads when the run ends; all backups stay under “Saved backups” in the extension popup until you delete them. Reddit allows about one action every 7 seconds and doesn’t say how many items you have, so there is no time-remaining estimate.</p>
+            </aside>
         </div>
     </div>
 </div>

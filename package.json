@@ -1,6 +1,6 @@
 {
   "name": "redust",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Reddit History Remover",
   "private": true,
   "scripts": {

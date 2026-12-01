@@ -84,10 +84,10 @@ describe('filtersFromForm', () => {
         });
         expect(filters).toEqual({ olderThanDays: 30, keepScoreAtLeast: 100, skipSubreddits: ['askhistorians'], keepIds: ['t3_xyz'] });
         expect(describeFilters(filters!)).toEqual([
-            'items from the last 30 day(s)',
+            'items from the last 30 days',
             'everything in r/askhistorians',
             'items with a score of 100 or more',
-            '1 item(s) on your keep list',
+            '1 item on your keep list',
         ]);
     });
 

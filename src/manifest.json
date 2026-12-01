@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Redust: Reddit History Remover",
   "description": "This extension allows you to anonymize, overwrite and/or delete all your reddit comments and posts.",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "icons": {
     "16": "/static_resources/icons/icon16.png",
     "48": "/static_resources/icons/icon48.png",
@@ -24,7 +24,11 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["static_resources/template.html"],
+      "resources": [
+        "static_resources/template.html",
+        "static_resources/fonts/*",
+        "static_resources/icons/mascot.png"
+      ],
       "matches": ["https://*.reddit.com/*"]
     }
   ],

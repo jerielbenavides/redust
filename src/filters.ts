@@ -1,3 +1,4 @@
+import { plural } from './plural';
 /**
  * Filters that decide which items a run leaves alone. All pure functions, so
  * they're easy to test and shared by the real run and the preview.
@@ -100,7 +101,7 @@ export function parseKeepList(text: string): { ids: string[]; invalid: string[] 
 /** Human-readable list of what the filters keep, for the confirmation dialog. */
 export function describeFilters(filters: RunFilters): string[] {
     const lines: string[] = [];
-    if (filters.olderThanDays) lines.push(`items from the last ${filters.olderThanDays} day(s)`);
+    if (filters.olderThanDays) lines.push(`items from the last ${plural(filters.olderThanDays, 'day')}`);
     if (filters.onlySubreddits && filters.onlySubreddits.length > 0) {
         lines.push(`everything outside ${filters.onlySubreddits.map((s) => `r/${s}`).join(', ')}`);
     }
@@ -108,7 +109,7 @@ export function describeFilters(filters: RunFilters): string[] {
         lines.push(`everything in ${filters.skipSubreddits.map((s) => `r/${s}`).join(', ')}`);
     }
     if (filters.keepScoreAtLeast !== undefined) lines.push(`items with a score of ${filters.keepScoreAtLeast} or more`);
-    if (filters.keepIds && filters.keepIds.length > 0) lines.push(`${filters.keepIds.length} item(s) on your keep list`);
+    if (filters.keepIds && filters.keepIds.length > 0) lines.push(`${plural(filters.keepIds.length, 'item')} on your keep list`);
     return lines;
 }
 

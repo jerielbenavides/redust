@@ -1,0 +1,532 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:32:32+00:00",
+  "title": "Design System: Redust",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Form Stock",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Navy Ink",
+        "canonical": "#14213D",
+        "tonalRamp": [
+          "oklch(15% 0.024 264)",
+          "oklch(26% 0.033 264)",
+          "oklch(38% 0.042 264)",
+          "oklch(49% 0.052 264)",
+          "oklch(61% 0.052 264)",
+          "oklch(72% 0.042 264)",
+          "oklch(84% 0.033 264)",
+          "oklch(95% 0.024 264)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#4B5672",
+        "tonalRamp": [
+          "oklch(15% 0.020 268)",
+          "oklch(26% 0.028 268)",
+          "oklch(38% 0.036 268)",
+          "oklch(49% 0.044 268)",
+          "oklch(61% 0.044 268)",
+          "oklch(72% 0.036 268)",
+          "oklch(84% 0.028 268)",
+          "oklch(95% 0.020 268)"
+        ]
+      },
+      "ink-press": {
+        "role": "neutral",
+        "displayName": "Pressed Ink",
+        "canonical": "#24365E",
+        "tonalRamp": [
+          "oklch(15% 0.031 264)",
+          "oklch(26% 0.043 264)",
+          "oklch(38% 0.056 264)",
+          "oklch(49% 0.068 264)",
+          "oklch(61% 0.068 264)",
+          "oklch(72% 0.056 264)",
+          "oklch(84% 0.043 264)",
+          "oklch(95% 0.031 264)"
+        ]
+      },
+      "placeholder": {
+        "role": "neutral",
+        "displayName": "Placeholder Ink",
+        "canonical": "#66718A",
+        "tonalRamp": [
+          "oklch(15% 0.017 266)",
+          "oklch(26% 0.024 266)",
+          "oklch(38% 0.031 266)",
+          "oklch(49% 0.038 266)",
+          "oklch(61% 0.038 266)",
+          "oklch(72% 0.031 266)",
+          "oklch(84% 0.024 266)",
+          "oklch(95% 0.017 266)"
+        ]
+      },
+      "form": {
+        "role": "primary",
+        "displayName": "Form Blue",
+        "canonical": "#2B5BA8",
+        "tonalRamp": [
+          "oklch(15% 0.056 259)",
+          "oklch(26% 0.079 259)",
+          "oklch(38% 0.101 259)",
+          "oklch(49% 0.123 259)",
+          "oklch(61% 0.123 259)",
+          "oklch(72% 0.101 259)",
+          "oklch(84% 0.079 259)",
+          "oklch(95% 0.056 259)"
+        ]
+      },
+      "form-ink": {
+        "role": "primary",
+        "displayName": "Band Aside Blue",
+        "canonical": "#DCE6F6",
+        "tonalRamp": [
+          "oklch(15% 0.010 260)",
+          "oklch(26% 0.014 260)",
+          "oklch(38% 0.018 260)",
+          "oklch(49% 0.022 260)",
+          "oklch(61% 0.022 260)",
+          "oklch(72% 0.018 260)",
+          "oklch(84% 0.014 260)",
+          "oklch(95% 0.010 260)"
+        ]
+      },
+      "form-l": {
+        "role": "primary",
+        "displayName": "Form Tint",
+        "canonical": "#E8EEF8",
+        "tonalRamp": [
+          "oklch(15% 0.008 261)",
+          "oklch(26% 0.012 261)",
+          "oklch(38% 0.015 261)",
+          "oklch(49% 0.018 261)",
+          "oklch(61% 0.018 261)",
+          "oklch(72% 0.015 261)",
+          "oklch(84% 0.012 261)",
+          "oklch(95% 0.008 261)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Ruled Line",
+        "canonical": "#C9D6EC",
+        "tonalRamp": [
+          "oklch(15% 0.014 261)",
+          "oklch(26% 0.020 261)",
+          "oklch(38% 0.025 261)",
+          "oklch(49% 0.031 261)",
+          "oklch(61% 0.031 261)",
+          "oklch(72% 0.025 261)",
+          "oklch(84% 0.020 261)",
+          "oklch(95% 0.014 261)"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "canonical": "#9FB3D6",
+        "tonalRamp": [
+          "oklch(15% 0.023 262)",
+          "oklch(26% 0.032 262)",
+          "oklch(38% 0.041 262)",
+          "oklch(49% 0.051 262)",
+          "oklch(61% 0.051 262)",
+          "oklch(72% 0.041 262)",
+          "oklch(84% 0.032 262)",
+          "oklch(95% 0.023 262)"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Stamp Red",
+        "canonical": "#C8322B",
+        "tonalRamp": [
+          "oklch(15% 0.079 28)",
+          "oklch(26% 0.110 28)",
+          "oklch(38% 0.141 28)",
+          "oklch(49% 0.172 28)",
+          "oklch(61% 0.172 28)",
+          "oklch(72% 0.141 28)",
+          "oklch(84% 0.110 28)",
+          "oklch(95% 0.079 28)"
+        ]
+      },
+      "red-l": {
+        "role": "secondary",
+        "displayName": "Red Wash",
+        "canonical": "#FBEAE8",
+        "tonalRamp": [
+          "oklch(15% 0.008 26)",
+          "oklch(26% 0.012 26)",
+          "oklch(38% 0.015 26)",
+          "oklch(49% 0.018 26)",
+          "oklch(61% 0.018 26)",
+          "oklch(72% 0.015 26)",
+          "oklch(84% 0.012 26)",
+          "oklch(95% 0.008 26)"
+        ]
+      },
+      "red-deep": {
+        "role": "secondary",
+        "displayName": "Deep Red",
+        "canonical": "#9E2620",
+        "tonalRamp": [
+          "oklch(15% 0.066 28)",
+          "oklch(26% 0.092 28)",
+          "oklch(38% 0.118 28)",
+          "oklch(49% 0.144 28)",
+          "oklch(61% 0.144 28)",
+          "oklch(72% 0.118 28)",
+          "oklch(84% 0.092 28)",
+          "oklch(95% 0.066 28)"
+        ]
+      },
+      "red-edge": {
+        "role": "secondary",
+        "displayName": "Red Edge",
+        "canonical": "#EBB4AE",
+        "tonalRamp": [
+          "oklch(15% 0.027 26)",
+          "oklch(26% 0.038 26)",
+          "oklch(38% 0.049 26)",
+          "oklch(49% 0.060 26)",
+          "oklch(61% 0.060 26)",
+          "oklch(72% 0.049 26)",
+          "oklch(84% 0.038 26)",
+          "oklch(95% 0.027 26)"
+        ]
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Caution Amber",
+        "canonical": "#946000",
+        "tonalRamp": [
+          "oklch(15% 0.048 73)",
+          "oklch(26% 0.066 73)",
+          "oklch(38% 0.085 73)",
+          "oklch(49% 0.104 73)",
+          "oklch(61% 0.104 73)",
+          "oklch(72% 0.085 73)",
+          "oklch(84% 0.066 73)",
+          "oklch(95% 0.048 73)"
+        ]
+      },
+      "now": {
+        "role": "tertiary",
+        "displayName": "Current Line",
+        "canonical": "#FFF8E6",
+        "tonalRamp": [
+          "oklch(15% 0.010 89)",
+          "oklch(26% 0.014 89)",
+          "oklch(38% 0.019 89)",
+          "oklch(49% 0.023 89)",
+          "oklch(61% 0.023 89)",
+          "oklch(72% 0.019 89)",
+          "oklch(84% 0.014 89)",
+          "oklch(95% 0.010 89)"
+        ]
+      },
+      "field-edge": {
+        "role": "neutral",
+        "displayName": "Field Edge",
+        "canonical": "#788DB5",
+        "tonalRamp": [
+          "oklch(15% 0.027 263)",
+          "oklch(26% 0.038 263)",
+          "oklch(38% 0.049 263)",
+          "oklch(49% 0.060 263)",
+          "oklch(61% 0.060 263)",
+          "oklch(72% 0.049 263)",
+          "oklch(84% 0.038 263)",
+          "oklch(95% 0.027 263)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Certificate title in the title block; 28px on extension pages, 24px under 720px."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Lowercase \"redust\" beside the mascot; 22px on popup and backups."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "A row's own name, e.g. a backup run's mode and account."
+      },
+      "field-value": {
+        "displayName": "Field value",
+        "purpose": "Filled-in answer in each numbered field."
+      },
+      "quote": {
+        "displayName": "Quote",
+        "purpose": "Original and overwritten text in the current-item boxes."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text, inputs, totals labels, current action line."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "Backup note, form-foot explanation, popup descriptions; faded ink."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "All buttons."
+      },
+      "band": {
+        "displayName": "Band",
+        "purpose": "Section band titles; uppercase."
+      },
+      "serial": {
+        "displayName": "Serial",
+        "purpose": "Run serial \"No. RD-YYYYMMDD-HHMM\" in form blue, uppercase; identical on the run page and the backups register."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, record column heads, box labels; uppercase."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "Dispositions and status; uppercase, rotated -3deg; 14px on the status stamp."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Totals figures, tabular."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "The \"Next action in Ns\" countdown; tabular figures."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-house",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "The single easing (--rd-ease) for button fills, presses and the stamp landing."
+      },
+      {
+        "name": "button-fill",
+        "value": "background-color .15s",
+        "purpose": "Hover fill on buttons and popup mode rows."
+      },
+      {
+        "name": "button-press",
+        "value": "transform .1s; translateY(1px)",
+        "purpose": "Press nudge on enabled buttons."
+      },
+      {
+        "name": "stamp-land",
+        "value": ".32s; rotate(-3deg) scale(1.7) opacity 0 -> rotate(-3deg) scale(1) opacity 1",
+        "purpose": "A stamp lands when an item receives its final disposition, and the status stamp lands once when the run turns Complete or Stopped; never on pending stamps."
+      },
+      {
+        "name": "next-action-fill",
+        "value": "width .9s linear",
+        "purpose": "The next-action track filling toward the next request."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Removes the stamp landing, the next-action fill transition and button transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "two-column-narrow",
+        "value": "1180px"
+      },
+      {
+        "name": "single-column",
+        "value": "900px"
+      },
+      {
+        "name": "narrow",
+        "value": "720px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Paper button with a 1.5px ink border: Pause, Stop, Preview, Download.",
+      "html": "<button class=\"ds-btn\" type=\"button\">Pause</button>",
+      "css": ".ds-btn { font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 14px; font-weight: 600; line-height: 1; padding: 11px 18px; border: 1.5px solid var(--rd-ink, #14213D); border-radius: 2px; background: var(--rd-paper, #FFFFFF); color: var(--rd-ink, #14213D); cursor: pointer; transition: background-color .15s var(--rd-ease, cubic-bezier(.16, 1, .3, 1)), transform .1s var(--rd-ease, cubic-bezier(.16, 1, .3, 1)); } .ds-btn:hover { background: var(--rd-form-l, #E8EEF8); } .ds-btn:active { transform: translateY(1px); } .ds-btn:focus-visible { outline: 2px solid var(--rd-form, #2B5BA8); outline-offset: 2px; } .ds-btn:disabled { opacity: .45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one ink-filled action: Start before a run, Download backup during it.",
+      "html": "<button class=\"ds-btn ds-btn-primary\" type=\"button\">Start</button>",
+      "css": ".ds-btn { font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 14px; font-weight: 600; line-height: 1; padding: 11px 18px; border: 1.5px solid var(--rd-ink, #14213D); border-radius: 2px; background: var(--rd-paper, #FFFFFF); color: var(--rd-ink, #14213D); cursor: pointer; transition: background-color .15s var(--rd-ease, cubic-bezier(.16, 1, .3, 1)), transform .1s var(--rd-ease, cubic-bezier(.16, 1, .3, 1)); } .ds-btn:hover { background: var(--rd-form-l, #E8EEF8); } .ds-btn:active { transform: translateY(1px); } .ds-btn:focus-visible { outline: 2px solid var(--rd-form, #2B5BA8); outline-offset: 2px; } .ds-btn:disabled { opacity: .45; cursor: not-allowed; } .ds-btn-primary { background: var(--rd-ink, #14213D); color: #FFFFFF; } .ds-btn-primary:hover { background: #24365E; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Red outline button, used only to delete a saved backup.",
+      "html": "<button class=\"ds-btn ds-btn-danger\" type=\"button\">Delete</button>",
+      "css": ".ds-btn { font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 14px; font-weight: 600; line-height: 1; padding: 11px 18px; border: 1.5px solid var(--rd-ink, #14213D); border-radius: 2px; background: var(--rd-paper, #FFFFFF); color: var(--rd-ink, #14213D); cursor: pointer; transition: background-color .15s var(--rd-ease, cubic-bezier(.16, 1, .3, 1)), transform .1s var(--rd-ease, cubic-bezier(.16, 1, .3, 1)); } .ds-btn:hover { background: var(--rd-form-l, #E8EEF8); } .ds-btn:active { transform: translateY(1px); } .ds-btn:focus-visible { outline: 2px solid var(--rd-form, #2B5BA8); outline-offset: 2px; } .ds-btn:disabled { opacity: .45; cursor: not-allowed; } .ds-btn-danger { border-color: var(--rd-red, #C8322B); color: var(--rd-red, #C8322B); } .ds-btn-danger:hover { background: var(--rd-red-l, #FBEAE8); }"
+    },
+    {
+      "name": "Disposition Stamps",
+      "kind": "chip",
+      "refersTo": "stamp-ink",
+      "description": "Outlined, rotated -3deg uppercase stamps: the fixed set of item dispositions. Pending is dashed and square to the grid; only Failed is filled.",
+      "html": "<div class=\"ds-stamp-row\"><span class=\"ds-stamp\" data-tone=\"pending\">In progress</span><span class=\"ds-stamp\" data-tone=\"ink\">Overwritten</span><span class=\"ds-stamp ds-stamp-land\" data-tone=\"red\">Destroyed</span><span class=\"ds-stamp\" data-tone=\"amber\">Deleted only</span><span class=\"ds-stamp\" data-tone=\"fail\">Failed</span><span class=\"ds-stamp\" data-tone=\"blue\">Kept: score</span></div>",
+      "css": ".ds-stamp { display: inline-block; font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 12.5px; font-weight: 700; line-height: 1.2; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; padding: 3px 8px; border: 2px solid currentColor; border-radius: 3px; transform: rotate(-3deg); color: var(--rd-ink, #14213D); } .ds-stamp[data-tone=\"red\"] { color: var(--rd-red, #C8322B); } .ds-stamp[data-tone=\"amber\"] { color: var(--rd-amber, #946000); } .ds-stamp[data-tone=\"blue\"] { color: var(--rd-form, #2B5BA8); } .ds-stamp[data-tone=\"pending\"] { color: var(--rd-ink-2, #4B5672); border-style: dashed; transform: none; } .ds-stamp[data-tone=\"fail\"] { color: #FFFFFF; background: var(--rd-red, #C8322B); border-color: var(--rd-red, #C8322B); } .ds-stamp-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px; } .ds-stamp-land { animation: ds-land .32s var(--rd-ease, cubic-bezier(.16, 1, .3, 1)) both; } @keyframes ds-land { from { transform: rotate(-3deg) scale(1.7); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-stamp-land { animation: none; } }"
+    },
+    {
+      "name": "Status Stamp",
+      "kind": "chip",
+      "refersTo": "status-stamp",
+      "description": "The run's status in the title block: neutral draft, blue in progress, amber paused, red stopped, blue double-ruled complete. Lands once when the run turns Complete or Stopped.",
+      "html": "<div class=\"ds-status-row\"><span class=\"ds-status\" data-tone=\"neutral\">Draft</span><span class=\"ds-status\" data-tone=\"live\">In progress</span><span class=\"ds-status\" data-tone=\"amber\">Paused</span><span class=\"ds-status\" data-tone=\"red\">Stopped</span><span class=\"ds-status\" data-tone=\"done\">Complete</span></div>",
+      "css": ".ds-status { display: inline-block; font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 14px; font-weight: 700; line-height: 1.2; letter-spacing: .12em; text-transform: uppercase; padding: 5px 12px; border: 2px solid currentColor; border-radius: 3px; transform: rotate(-3deg); } .ds-status[data-tone=\"live\"] { color: var(--rd-form, #2B5BA8); } .ds-status[data-tone=\"amber\"] { color: var(--rd-amber, #946000); } .ds-status[data-tone=\"red\"] { color: var(--rd-red, #C8322B); } .ds-status[data-tone=\"neutral\"] { color: var(--rd-ink-2, #4B5672); border-style: dashed; transform: none; } .ds-status[data-tone=\"done\"] { color: var(--rd-form, #2B5BA8); border-width: 3px; border-style: double; } .ds-status-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 8px; }"
+    },
+    {
+      "name": "Title Block",
+      "kind": "nav",
+      "refersTo": "band",
+      "description": "Wordmark, certificate title, serial and status stamp, closed by the 3px double form-blue rule. The mascot image precedes the wordmark in the product.",
+      "html": "<header class=\"ds-top\"><div class=\"ds-brand\">redust</div><h1 class=\"ds-title\">Certificate of destruction</h1><p class=\"ds-serial\">No. RD-20261130-1920</p><span class=\"ds-status\" data-tone=\"live\">In progress</span></header>",
+      "css": ".ds-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding-bottom: 14px; border-bottom: 3px double var(--rd-form, #2B5BA8); color: var(--rd-ink, #14213D); } .ds-brand { font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 24px; font-weight: 800; line-height: 1; letter-spacing: -.01em; } .ds-title { margin: 0; font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 30px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; } .ds-serial { margin: 0; font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 14px; font-weight: 600; line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: var(--rd-form, #2B5BA8); } .ds-status { display: inline-block; font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 14px; font-weight: 700; line-height: 1.2; letter-spacing: .12em; text-transform: uppercase; padding: 5px 12px; border: 2px solid currentColor; border-radius: 3px; transform: rotate(-3deg); } .ds-status[data-tone=\"live\"] { color: var(--rd-form, #2B5BA8); } .ds-status[data-tone=\"amber\"] { color: var(--rd-amber, #946000); } .ds-status[data-tone=\"red\"] { color: var(--rd-red, #C8322B); } .ds-status[data-tone=\"neutral\"] { color: var(--rd-ink-2, #4B5672); border-style: dashed; transform: none; } .ds-status[data-tone=\"done\"] { color: var(--rd-form, #2B5BA8); border-width: 3px; border-style: double; } "
+    },
+    {
+      "name": "Numbered Fields",
+      "kind": "custom",
+      "refersTo": "field",
+      "description": "The certificate's framed header row of numbered fields (shown with three of the five).",
+      "html": "<dl class=\"ds-fields\"><div class=\"ds-field\"><dt><i>1</i>Account</dt><dd>u/quietlantern</dd></div><div class=\"ds-field\"><dt><i>2</i>Method</dt><dd>Overwrite, then delete comments</dd></div><div class=\"ds-field\"><dt><i>3</i>Leave alone</dt><dd>Items from the last 30 days</dd></div></dl>",
+      "css": ".ds-fields { display: grid; grid-template-columns: 1fr 1.2fr 2fr; margin: 0; border: 1.5px solid var(--rd-form, #2B5BA8); color: var(--rd-ink, #14213D); } .ds-field { padding: 10px 14px 12px; border-right: 1px solid var(--rd-rule, #C9D6EC); min-width: 0; } .ds-field:last-child { border-right: 0; } .ds-field dt { font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--rd-form, #2B5BA8); margin-bottom: 5px; } .ds-field dt i { font-style: normal; display: inline-block; min-width: 16px; } .ds-field dd { margin: 0; font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 16px; font-weight: 500; line-height: 1.35; }"
+    },
+    {
+      "name": "Banded Panel with Totals",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "1.5px form-blue frame headed by a solid blue band; here holding the totals table with tabular figures.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-band\">Totals to date<span class=\"ds-aside\">0:42 elapsed</span></h2><table class=\"ds-totals\"><tr><td>Destroyed</td><td>46</td></tr><tr><td>Kept by your rules</td><td>15</td></tr><tr><td>Failed</td><td>0</td></tr></table></section>",
+      "css": ".ds-panel { border: 1.5px solid var(--rd-form, #2B5BA8); background: var(--rd-paper, #FFFFFF); color: var(--rd-ink, #14213D); font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); max-width: 430px; } .ds-band { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; padding: 8px 14px; background: var(--rd-form, #2B5BA8); color: #FFFFFF; font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: .08em; text-transform: uppercase; } .ds-aside { font-weight: 500; color: var(--rd-form-ink, #DCE6F6); text-align: right; } .ds-totals { width: 100%; border-collapse: collapse; } .ds-totals td { padding: 9px 14px; border-bottom: 1px solid var(--rd-rule, #C9D6EC); font-size: 15px; line-height: 1.35; } .ds-totals tr:last-child td { border-bottom: 0; } .ds-totals td:last-child { text-align: right; font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 19px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Itemized Record",
+      "kind": "custom",
+      "refersTo": "record-row",
+      "description": "Ruled table with a tinted head; one stamped disposition per row, the current row washed warm.",
+      "html": "<table class=\"ds-record\"><thead><tr><th>Item</th><th>Subreddit</th><th>Original text</th><th>Disposition</th></tr></thead><tbody><tr class=\"ds-now\"><td class=\"ds-no\">0047</td><td class=\"ds-sub\">r/buildapc</td><td class=\"ds-txt\">Your PSU is fine, the issue is almost certainly the RAM slots.</td><td><span class=\"ds-stamp\" data-tone=\"pending\">In progress</span></td></tr><tr><td class=\"ds-no\">0046</td><td class=\"ds-sub\">r/gardening</td><td class=\"ds-txt\">Tomatoes split like that after a heavy rain.</td><td><span class=\"ds-stamp\" data-tone=\"red\">Destroyed</span></td></tr></tbody></table>",
+      "css": ".ds-record { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.5px solid var(--rd-form, #2B5BA8); font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 14.5px; line-height: 1.4; color: var(--rd-ink, #14213D); } .ds-record th { background: var(--rd-form-l, #E8EEF8); color: var(--rd-form, #2B5BA8); font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rd-rule, #C9D6EC); } .ds-record th:nth-child(1) { width: 64px; } .ds-record th:nth-child(4) { width: 140px; } .ds-record td { padding: 10px 12px; border-bottom: 1px solid var(--rd-rule, #C9D6EC); vertical-align: middle; } .ds-record .ds-no { font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 14px; font-weight: 600; color: var(--rd-ink-2, #4B5672); font-variant-numeric: tabular-nums; } .ds-record .ds-sub { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-record .ds-txt { color: var(--rd-ink-2, #4B5672); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-record tr.ds-now td { background: var(--rd-now, #FFF8E6); } .ds-stamp { display: inline-block; font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 12.5px; font-weight: 700; line-height: 1.2; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; padding: 3px 8px; border: 2px solid currentColor; border-radius: 3px; transform: rotate(-3deg); color: var(--rd-ink, #14213D); } .ds-stamp[data-tone=\"red\"] { color: var(--rd-red, #C8322B); } .ds-stamp[data-tone=\"amber\"] { color: var(--rd-amber, #946000); } .ds-stamp[data-tone=\"blue\"] { color: var(--rd-form, #2B5BA8); } .ds-stamp[data-tone=\"pending\"] { color: var(--rd-ink-2, #4B5672); border-style: dashed; transform: none; } .ds-stamp[data-tone=\"fail\"] { color: #FFFFFF; background: var(--rd-red, #C8322B); border-color: var(--rd-red, #C8322B); } .ds-stamp-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px; } .ds-stamp-land { animation: ds-land .32s var(--rd-ease, cubic-bezier(.16, 1, .3, 1)) both; } @keyframes ds-land { from { transform: rotate(-3deg) scale(1.7); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-stamp-land { animation: none; } }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Settings input with a blue Narrow caps label; field-edge stroke at rest, form blue on hover and focus with a tint halo.",
+      "html": "<label class=\"ds-input\"><span>Only change items older than (days)</span><input type=\"number\" placeholder=\"Any age\"></label>",
+      "css": ".ds-input { display: flex; flex-direction: column; gap: 6px; max-width: 360px; } .ds-input > span { font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 12.5px; font-weight: 600; line-height: 1.25; letter-spacing: .06em; text-transform: uppercase; color: var(--rd-form, #2B5BA8); } .ds-input input { font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 15px; line-height: 1.4; color: var(--rd-ink, #14213D); background: var(--rd-paper, #FFFFFF); border: 1.5px solid var(--rd-field-edge, #788DB5); border-radius: 2px; padding: 9px 10px; margin: 0; width: 100%; box-sizing: border-box; } .ds-input input::placeholder { color: #66718A; opacity: 1; } .ds-input input:hover { border-color: var(--rd-form, #2B5BA8); } .ds-input input:focus { border-color: var(--rd-form, #2B5BA8); outline: 2px solid var(--rd-form-l, #E8EEF8); outline-offset: 0; }"
+    },
+    {
+      "name": "Next-Action Bar",
+      "kind": "custom",
+      "refersTo": "next-action-track",
+      "description": "Flat 6px form-blue fill on a ruled-line track while Redust waits between actions, with a tabular countdown right-aligned.",
+      "html": "<div class=\"ds-wait\"><span class=\"ds-track\"><i style=\"width: 62%\"></i></span><span class=\"ds-wait-label\">Next action in 3s</span></div>",
+      "css": ".ds-wait { display: flex; align-items: center; gap: 10px; max-width: 400px; font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--rd-ink-2, #4B5672); } .ds-track { flex: 1; height: 6px; background: var(--rd-rule, #C9D6EC); overflow: hidden; } .ds-track i { display: block; height: 100%; width: 0; background: var(--rd-form, #2B5BA8); transition: width .9s linear; } .ds-wait-label { min-width: 13ch; text-align: right; font-variant-numeric: tabular-nums; } @media (prefers-reduced-motion: reduce) { .ds-track i { transition: none; } }"
+    },
+    {
+      "name": "Before and After Boxes",
+      "kind": "custom",
+      "refersTo": "box-after",
+      "description": "The current item: original on paper, overwrite on form tint.",
+      "html": "<div class=\"ds-boxes\"><div class=\"ds-box\"><span class=\"ds-label\">Original · copied to backup</span><blockquote>Your PSU is fine, the issue is almost certainly the RAM.</blockquote></div><div class=\"ds-box ds-box-after\"><span class=\"ds-label\">Overwritten with</span><blockquote>I listened to a story</blockquote></div></div>",
+      "css": ".ds-boxes { display: flex; flex-direction: column; gap: 10px; padding: 14px; max-width: 400px; color: var(--rd-ink, #14213D); } .ds-box { border: 1px solid var(--rd-rule, #C9D6EC); padding: 12px 14px; } .ds-box-after { background: var(--rd-form-l, #E8EEF8); } .ds-label { display: block; margin-bottom: 6px; font-family: var(--rd-narrow, \"Archivo Narrow\", \"Archivo\", system-ui, sans-serif); font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--rd-form, #2B5BA8); } .ds-box blockquote { margin: 0; font-family: var(--rd-sans, \"Archivo\", system-ui, -apple-system, \"Segoe UI\", sans-serif); font-size: 16px; line-height: 1.5; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Certificate of Destruction",
+    "overview": "Redust is drawn as the paperwork of a records-destruction service. A run is not a dashboard. It is a certificate being filled in: a title block with a serial number and a status stamp, a row of numbered fields (Account, Method, Leave alone, Started, Pass), an itemized record where every line receives a stamped disposition, and a totals table at the foot. The user should feel they are watching a careful clerk work through a list, not a machine racing through it.\n\nThe material is white form stock printed in two inks. Navy ink carries everything the user reads and every action they take. Form blue is the printed form itself: frames, section bands, field labels and the double rule under the title. Red and amber exist only as stamp ink, the record of what happened to an item. The density is that of a well-set form: tight tables, small caps labels and generous but exact cell padding, with nothing floating, glowing or lifted. The direction explicitly refuses the generic dark dashboard of stat tiles and glowing headings.\n\nThe binding brand assets sit in the title block of every surface: the blue cloud mascot with its broom, outlined in dark navy, followed by the lowercase \"redust\" wordmark. On the run page the mascot is painted into a canvas from bytes the extension fetches itself, because reddit.com's content security policy blocks extension-hosted images; the popup and backups page use a plain image. The same vocabulary (title block with double rule, banded panels, stamps, ink buttons) runs across the injected run page on reddit.com, the toolbar popup and the Saved backups register.",
+    "keyCharacteristics": [
+      "White form stock, navy ink, form blue structure; no dark mode, `color-scheme: light` everywhere.",
+      "Two type hands: Archivo for answers and actions, Archivo Narrow uppercase for the printed form (labels, bands, serials, stamps, figures).",
+      "Outlined, uppercase, -3° rotated stamps as the only way state is shown.",
+      "Flat: depth comes from frames, bands and tint, never shadows.",
+      "Square 2px corners and 1.5px frames; a 3px double rule closes every title block.",
+      "Self-hosted fonts and assets only, px units, and every run page rule scoped under `#nrhApp`, so the run page holds up inside reddit.com's document and its content security policy."
+    ],
+    "rules": [
+      {
+        "name": "The Two Inks Rule",
+        "body": "Navy ink acts; form blue structures. Buttons are ink, never blue. Frames, bands and labels are blue, never ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stamp Ink Rule",
+        "body": "Red and amber are outcome inks. They appear on stamps, the error note and the destructive button, and nowhere else: not on headings, not as decoration, not as body text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Printed Form Rule",
+        "body": "Anything the form would have pre-printed (labels, column heads, band titles, serials, stamps, counts) is Archivo Narrow in uppercase with positive tracking. Anything the user or the run supplies is Archivo in sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Count Rule",
+        "body": "Every number that changes during a run (item numbers, totals, serials, the next-action countdown) is set in tabular figures so the columns do not shimmer as they tick.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Shadow Rule",
+        "body": "Nothing is lifted. If something needs to stand apart, frame it, band it or tint it.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square Form Rule",
+        "body": "The form is square-cornered (2px at most); only stamps round to 3px and only stamps leave the grid's axis.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** open every surface with the title block: mascot plus lowercase \"redust\", then the 3px double form-blue rule.",
+      "**Do** show every item's and every run's state as a stamp from the fixed tone set (ink, red, amber, blue, pending, fail, done); give a new outcome a stamp, not a badge or a colored dot.",
+      "**Do** head every panel with a solid form-blue band in white Narrow caps, framed in 1.5px form blue.",
+      "**Do** keep actions in navy ink: paper buttons with a 1.5px ink border, and the one primary action filled with ink.",
+      "**Do** set every changing number in tabular figures.",
+      "**Do** keep run page styles scoped under `#nrhApp` in px units, and load only the self-hosted Archivo and Archivo Narrow files.",
+      "**Do** bring any run page image or font in as fetched bytes (canvas drawing, FontFace from an array buffer); the extension's own pages may use plain images and `@font-face`.",
+      "**Do** bound every input with the field-edge stroke, never the decorative ruled line.",
+      "**Do** honor reduced motion: no stamp landing, no next-action fill transition, no button transitions."
+    ],
+    "donts": [
+      "**Don't** use shadows, glows or lifted cards; frame, band or tint instead.",
+      "**Don't** build the run as a dark dashboard of stat tiles and glowing headings; it is a certificate with a totals table.",
+      "**Don't** use red or amber outside stamps, the error note and the delete-backup button.",
+      "**Don't** color buttons form blue; blue is the form, ink is the action.",
+      "**Don't** round corners past 2px, except stamps at 3px.",
+      "**Don't** rotate or animate a pending stamp; only a final disposition, or the issued status (Complete, Stopped), lands at -3°.",
+      "**Don't** fill a stamp except \"Failed\".",
+      "**Don't** point an `<img>` or `@font-face` URL at the extension from the run page (reddit.com's policy blocks it), don't request fonts or assets from any third party, and don't redraw, recolor or replace the mascot or the logo."
+    ]
+  }
+}
