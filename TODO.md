@@ -2,7 +2,7 @@
 
 ## Other open items from the 2.0 redesign
 
-- Test 2.0.0 on the real reddit.com in Chrome and Firefox before uploading the zips, in both
+- Test 2.0.1 on the real reddit.com in Chrome and Firefox before uploading the zips, in both
   light and dark mode. Check that the table rows have no stripes (fixed in the harness, not yet
   confirmed on the live site).
 - Clean up the overlap between `redust.css` and `runPageCss.ts`: the colour values are
